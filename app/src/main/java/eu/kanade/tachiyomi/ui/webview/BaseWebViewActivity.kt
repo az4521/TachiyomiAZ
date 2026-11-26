@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.webview
 
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.util.TypedValue
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.Toast
@@ -27,7 +28,10 @@ open class BaseWebViewActivity : BaseActivity<WebviewActivityBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Before the WebView is inflated: its date picker dialog resolves its theme from ours
-        theme.applyStyle(R.style.ThemeOverlay_WebView, true)
+        val isLight = TypedValue().let {
+            theme.resolveAttribute(androidx.appcompat.R.attr.isLightTheme, it, true) && it.data != 0
+        }
+        theme.applyStyle(if (isLight) R.style.ThemeOverlay_WebView_Light else R.style.ThemeOverlay_WebView_Dark, true)
 
         if (!WebViewUtil.supportsWebView(this)) {
             toast(R.string.information_webview_required, Toast.LENGTH_LONG)
