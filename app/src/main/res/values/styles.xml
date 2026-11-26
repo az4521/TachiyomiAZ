@@ -374,4 +374,36 @@
         <item name="android:windowIsFloating">true</item>
     </style>
 
+    <!--=======-->
+    <!--WebView-->
+    <!--=======-->
+    <!-- The calendar date picker WebView shows for <input type="date"> can't be typed into and
+         makes far-back years (age checks) tedious; spinner mode lets each field be typed. -->
+    <style name="ThemeOverlay.WebView" parent="">
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.WebView.DatePickerDialog</item>
+        <item name="android:datePickerStyle">@style/Widget.WebView.DatePicker</item>
+    </style>
+
+    <!-- The picker is a platform DatePickerDialog, so it ignores the app's AppCompat dialog
+         attrs; without these its Set/Cancel buttons don't show and a date can't be confirmed. -->
+    <style name="ThemeOverlay.WebView.DatePickerDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="android:datePickerStyle">@style/Widget.WebView.DatePicker</item>
+        <item name="android:colorAccent">?attr/colorAccent</item>
+        <item name="android:buttonBarStyle">@android:style/Widget.Material.ButtonBar.AlertDialog</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.WebView.DatePickerDialog.Button</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.WebView.DatePickerDialog.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.WebView.DatePickerDialog.Button</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.WebView.DatePickerDialog.Button</item>
+    </style>
+
+    <style name="Widget.WebView.DatePickerDialog.Button" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textColor">?attr/colorAccent</item>
+    </style>
+
+    <style name="Widget.WebView.DatePicker" parent="@android:style/Widget.Material.DatePicker">
+        <item name="android:datePickerMode">spinner</item>
+        <item name="android:calendarViewShown">false</item>
+        <item name="android:spinnersShown">true</item>
+    </style>
+
 </resources>

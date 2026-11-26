@@ -26,6 +26,8 @@ open class BaseWebViewActivity : BaseActivity<WebviewActivityBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Before the WebView is inflated: its date picker dialog resolves its theme from ours
+        theme.applyStyle(R.style.ThemeOverlay_WebView, true)
 
         if (!WebViewUtil.supportsWebView(this)) {
             toast(R.string.information_webview_required, Toast.LENGTH_LONG)
