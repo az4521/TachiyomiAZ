@@ -162,7 +162,17 @@ object LibraryFilterSort {
                 }
             }
 
-        return if (ascending) base else base.reversed()
+        // Many titles tie on unread count, total chapters and so on. Without a tiebreak they keep
+        // whatever order the database handed them in, which is case-sensitive ("Z" before "a") and
+        // looks random. Ties are broken alphabetically, and stay A-Z when the sort is reversed.
+        val directed = if (ascending) base else base.reversed()
+        return if (mode == LibrarySortMode.ALPHA || mode == LibrarySortMode.DRAG_AND_DROP) {
+            directed
+        } else {
+            directed.thenComparator { first, second ->
+                first.title.compareTo(second.title, ignoreCase = true)
+            }
+        }
     }
 
     private fun position(
