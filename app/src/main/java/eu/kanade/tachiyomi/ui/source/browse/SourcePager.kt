@@ -11,7 +11,7 @@ open class SourcePager(val source: CatalogueSource, val query: String, val filte
             if (query.isBlank() && filters.isEmpty()) {
                 source.getPopularManga(page)
             } else {
-                source.getSearchManga(page, query, filters)
+                source.getSearchManga(page, query, filters.ifEmpty { source.getFilterList() })
             }
 
         if (mangasPage.mangas.isNotEmpty()) {

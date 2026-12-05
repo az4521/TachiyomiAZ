@@ -13,7 +13,7 @@ open class ExhPager(val source: CatalogueSource, val query: String, val filters:
             if (query.isBlank() && filters.isEmpty()) {
                 source.getPopularManga(page)
             } else {
-                source.getSearchManga(page, query, filters)
+                source.getSearchManga(page, query, filters.ifEmpty { source.getFilterList() })
             }
 
         if (mangasPage.mangas.isNotEmpty()) {

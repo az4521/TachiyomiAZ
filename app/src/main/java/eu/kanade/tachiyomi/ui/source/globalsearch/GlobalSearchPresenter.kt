@@ -8,7 +8,6 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
-import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.base.presenter.BasePresenter
@@ -199,7 +198,7 @@ open class GlobalSearchPresenter(
                         semaphore.withPermit {
                             val page =
                                 try {
-                                    source.getSearchManga(1, query, FilterList())
+                                    source.getSearchManga(1, query, source.getFilterList())
                                 } catch (e: Throwable) {
                                     // Ignore timeouts or other exceptions
                                     MangasPage(emptyList(), false)
