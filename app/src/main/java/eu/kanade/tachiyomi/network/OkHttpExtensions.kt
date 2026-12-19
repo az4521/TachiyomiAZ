@@ -132,22 +132,49 @@ fun Call.asObservableSuccess(): Observable<Response> {
     }
 }
 
+/**
+ * @param existingSize bytes already downloaded (e.g. a partial file). When > 0 a `Range` header
+ * for the remaining bytes is added, and progress counts the existing bytes as already read.
+ * The server must answer with 206 for the resume to be correct.
+ */
 fun OkHttpClient.newCachelessCallWithProgress(
     request: Request,
-    listener: ProgressListener
+    listener: ProgressListener,
+    existingSize: Long = 0L
 ): Call {
+    val progressListener =
+        if (existingSize > 0L) {
+            object : ProgressListener {
+                override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+                    listener.update(
+                        existingSize + bytesRead,
+                        if (contentLength > 0L) existingSize + contentLength else -1L,
+                        done
+                    )
+                }
+            }
+        } else {
+            listener
+        }
+    val actualRequest =
+        if (existingSize > 0L) {
+            request.newBuilder().header("Range", "bytes=$existingSize-").build()
+        } else {
+            request
+        }
+
     val progressClient =
         newBuilder()
             .cache(null)
             .addNetworkInterceptor { chain ->
                 val originalResponse = chain.proceed(chain.request())
                 originalResponse.newBuilder()
-                    .body(ProgressResponseBody(originalResponse.body, listener))
+                    .body(ProgressResponseBody(originalResponse.body, progressListener))
                     .build()
             }
             .build()
 
-    return progressClient.newCall(request)
+    return progressClient.newCall(actualRequest)
 }
 
 inline fun <reified T> Response.parseAs(): T {

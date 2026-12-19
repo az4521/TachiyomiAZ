@@ -7,7 +7,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.domain.chapter.ChapterSyncPlatform
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
+import eu.kanade.tachiyomi.source.MangaUpdateResult
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.EH_SOURCE_ID
 import exh.EXH_SOURCE_ID
@@ -56,14 +56,14 @@ private class AndroidChapterSyncPlatform(
 }
 
 /**
- * Syncs the chapter half of a [SMangaUpdate], which sources may fill in even when
+ * Syncs the chapter half of a [MangaUpdateResult], which sources may fill in even when
  * `fetchChapters = false` was requested.
  *
  * @return a pair of new insertions and deletions, or null if the source returned no chapters.
  */
 fun syncChaptersFromUpdate(
     db: DatabaseHelper,
-    update: SMangaUpdate,
+    update: MangaUpdateResult,
     manga: Manga,
     source: Source
 ): Pair<List<Chapter>, List<Chapter>>? {

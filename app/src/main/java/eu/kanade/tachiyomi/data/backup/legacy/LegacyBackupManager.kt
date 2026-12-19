@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.data.database.models.TrackImpl
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import exh.savedsearches.JsonSavedSearch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -354,7 +355,7 @@ class LegacyBackupManager(context: Context, version: Int = CURRENT_VERSION) : Ab
         manga: Manga
     ): Manga {
         val networkManga =
-            source.getMangaUpdate(
+            source.fetchMangaUpdate(
                 manga,
                 databaseHelper.getChapters(manga),
                 fetchDetails = true,

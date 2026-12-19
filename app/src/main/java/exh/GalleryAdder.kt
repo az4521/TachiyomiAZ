@@ -5,6 +5,7 @@ import com.elvishew.xlog.XLog
 import eu.kanade.tachiyomi.data.database.DatabaseHelper
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.online.UrlImportableSource
 import eu.kanade.tachiyomi.source.online.all.EHentai
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
@@ -99,7 +100,7 @@ class GalleryAdder {
             val oldChapters = db.getChapters(manga)
             val newManga =
                 runAsObservable({
-                    source.getMangaUpdate(manga, oldChapters, fetchDetails = true, fetchChapters = false).manga
+                    source.fetchMangaUpdate(manga, oldChapters, fetchDetails = true, fetchChapters = false).manga
                 }).toBlocking().first()
             manga.copyFrom(newManga)
             manga.initialized = true
@@ -118,7 +119,7 @@ class GalleryAdder {
                         source.fetchChapterList(manga, throttleFunc)
                     } else {
                         runAsObservable({
-                            source.getMangaUpdate(manga, oldChapters, fetchDetails = false, fetchChapters = true).chapters
+                            source.fetchMangaUpdate(manga, oldChapters, fetchDetails = false, fetchChapters = true).chapters
                         })
                     }
                 chapterListObs.map {

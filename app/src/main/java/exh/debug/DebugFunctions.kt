@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.jobScheduler
 import exh.EH_SOURCE_ID
@@ -91,7 +92,7 @@ object DebugFunctions {
                 throttleManager.throttle()
                 val source = if (manga.source == EH_SOURCE_ID) eh else ex
                 val networkManga =
-                    source.getMangaUpdate(
+                    source.fetchMangaUpdate(
                         manga,
                         db.getChapters(manga),
                         fetchDetails = true,

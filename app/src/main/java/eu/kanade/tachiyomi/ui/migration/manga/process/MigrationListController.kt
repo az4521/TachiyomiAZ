@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.databinding.MigrationListControllerBinding
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.ui.base.controller.BaseController
 import eu.kanade.tachiyomi.ui.base.controller.withFadeTransaction
@@ -196,7 +197,7 @@ class MigrationListController(bundle: Bundle? = null) :
                                                         )
                                                     val chapters =
                                                         withIOContext {
-                                                            source.getMangaUpdate(
+                                                            source.fetchMangaUpdate(
                                                                 localManga,
                                                                 db.getChapters(localManga),
                                                                 fetchDetails = false,
@@ -253,7 +254,7 @@ class MigrationListController(bundle: Bundle? = null) :
                                                 val chapters =
                                                     try {
                                                         withIOContext {
-                                                            source.getMangaUpdate(
+                                                            source.fetchMangaUpdate(
                                                                 localManga,
                                                                 db.getChapters(localManga),
                                                                 fetchDetails = false,
@@ -295,7 +296,7 @@ class MigrationListController(bundle: Bundle? = null) :
                     try {
                         val newManga =
                             withIOContext {
-                                sourceManager.getOrStub(result.source).getMangaUpdate(
+                                sourceManager.getOrStub(result.source).fetchMangaUpdate(
                                     result,
                                     db.getChapters(result),
                                     fetchDetails = true,
@@ -417,7 +418,7 @@ class MigrationListController(bundle: Bundle? = null) :
                     try {
                         val chapters =
                             withIOContext {
-                                source.getMangaUpdate(
+                                source.fetchMangaUpdate(
                                     localManga,
                                     db.getChapters(localManga),
                                     fetchDetails = false,
@@ -435,7 +436,7 @@ class MigrationListController(bundle: Bundle? = null) :
                 try {
                     val newManga =
                         withIOContext {
-                            sourceManager.getOrStub(result.source).getMangaUpdate(
+                            sourceManager.getOrStub(result.source).fetchMangaUpdate(
                                 result,
                                 db.getChapters(result),
                                 fetchDetails = true,

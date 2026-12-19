@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.source.model
 
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 interface SChapter : JavaSerializable {
     var url: String
@@ -63,6 +64,55 @@ interface SChapter : JavaSerializable {
         get() = JsonObject(emptyMap())
         set(_) {}
 
+    /**
+     * Thumbnail image of the chapter.
+     *
+     * `null` if the source has none for it.
+     *
+     * @see Thumbnail
+     * @since tachiyomix 1.7
+     */
+    var thumbnail: Thumbnail?
+        get() = null
+        set(_) {}
+
+    /**
+     * Language of the chapter content, as an IETF BCP 47 tag. `null` means the source's language.
+     *
+     * @since tachiyomix 1.7
+     */
+    var language: String?
+        get() = null
+        set(_) {}
+
+    /**
+     * Access state of the chapter. Defaults to [ContentAccess.Open].
+     *
+     * @since tachiyomix 1.7
+     */
+    var contentAccess: ContentAccess
+        get() = ContentAccess.Open
+        set(_) {}
+
+    /**
+     * Counts for the chapter. Defaults to [Stats] with all counts unknown.
+     *
+     * @since tachiyomix 1.7
+     */
+    var stats: Stats
+        get() = Stats()
+        set(_) {}
+
+    /**
+     * Whether the chapter has background music. Defaults to `false`.
+     *
+     * @see Page.musicKey
+     * @since tachiyomix 1.7
+     */
+    var hasMusic: Boolean
+        get() = false
+        set(_) {}
+
     fun copyFrom(other: SChapter) {
         name = other.name
         url = other.url
@@ -76,6 +126,55 @@ interface SChapter : JavaSerializable {
         if (other.note != null) {
             note = other.note
         }
+        thumbnail = other.thumbnail
+        language = other.language
+        contentAccess = other.contentAccess
+        stats = other.stats
+        hasMusic = other.hasMusic
+    }
+
+    /**
+     * Thumbnail image of a chapter.
+     *
+     * @property url Absolute URL of the image.
+     * @property aspectRatio Width divided by height of the image. The app clamps it between `0.5` and `2.0`.
+     * @since tachiyomix 1.7
+     */
+    class Thumbnail(
+        val url: String,
+        val aspectRatio: Double = 1.0,
+    ) : JavaSerializable
+
+    /**
+     * Counts for a chapter on the source. A count is `null` if the source does not provide it.
+     *
+     * @property views Number of times the chapter was viewed or read.
+     * @property likes Number of likes the chapter received.
+     * @since tachiyomix 1.7
+     */
+    data class Stats(
+        val views: Long? = null,
+        val likes: Long? = null,
+    ) : JavaSerializable
+
+    /**
+     * Access state of a chapter.
+     *
+     * @since tachiyomix 1.7
+     */
+    @OptIn(kotlin.time.ExperimentalTime::class)
+    sealed interface ContentAccess {
+        /** Readable without unlocking. */
+        data object Open : ContentAccess
+
+        /** Unlocked by the user. */
+        data object Unlocked : ContentAccess
+
+        /** Needs unlocking before it can be read. */
+        data object Locked : ContentAccess
+
+        /** Locked, and unlocks on its own at [unlockAt]. */
+        data class Scheduled(val unlockAt: Instant) : ContentAccess
     }
 
     companion object {

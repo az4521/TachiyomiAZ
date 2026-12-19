@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.domain.migration.MigrationFlags
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.ui.base.presenter.BasePresenter
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
@@ -102,7 +103,7 @@ class MigrationPresenter(
                 val chapters =
                     try {
                         withIOContext {
-                            source.getMangaUpdate(
+                            source.fetchMangaUpdate(
                                 manga,
                                 db.getChapters(manga),
                                 fetchDetails = false,

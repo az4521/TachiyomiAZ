@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.domain.migration.migrateMangaData
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.presenter.BasePresenter
@@ -449,7 +450,7 @@ class LibraryPresenter(
             val chapters =
                 try {
                     withIOContext {
-                        source.getMangaUpdate(
+                        source.fetchMangaUpdate(
                             manga,
                             db.getChapters(manga),
                             fetchDetails = false,

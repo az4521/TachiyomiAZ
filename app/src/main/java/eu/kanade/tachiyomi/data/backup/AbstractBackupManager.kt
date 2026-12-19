@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.online.all.EHentai
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.lang.awaitSingle
@@ -54,7 +55,7 @@ abstract class AbstractBackupManager(protected val context: Context) {
             if (source is EHentai) {
                 source.fetchChapterList(manga, throttleManager::throttle).awaitSingle()
             } else {
-                source.getMangaUpdate(
+                source.fetchMangaUpdate(
                     manga,
                     databaseHelper.getChapters(manga),
                     fetchDetails = false,

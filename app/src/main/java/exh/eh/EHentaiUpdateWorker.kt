@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.online.all.EHentai
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import exh.EH_SOURCE_ID
@@ -267,11 +268,11 @@ class EHentaiUpdateWorker : JobService(), CoroutineScope {
 
         try {
             val oldChapters = db.getChapters(manga)
-            val updatedManga = source.getMangaUpdate(manga, oldChapters, fetchDetails = true, fetchChapters = false).manga
+            val updatedManga = source.fetchMangaUpdate(manga, oldChapters, fetchDetails = true, fetchChapters = false).manga
             manga.copyFrom(updatedManga)
             db.insertManga(manga)
 
-            val newChapters = source.getMangaUpdate(manga, oldChapters, fetchDetails = false, fetchChapters = true).chapters
+            val newChapters = source.fetchMangaUpdate(manga, oldChapters, fetchDetails = false, fetchChapters = true).chapters
             val (new, _) = syncChaptersWithSource(db, newChapters, manga, source) // Not suspending, but does block, maybe fix this?
             return new to db.getChapters(manga)
         } catch (t: Throwable) {

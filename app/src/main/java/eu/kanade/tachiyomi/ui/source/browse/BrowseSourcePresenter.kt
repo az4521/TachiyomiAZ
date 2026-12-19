@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.database.models.MangaCategory
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.SManga
@@ -258,7 +259,7 @@ open class BrowseSourcePresenter(
     private suspend fun getMangaDetails(manga: Manga): Manga {
         try {
             val networkManga =
-                source.getMangaUpdate(
+                source.fetchMangaUpdate(
                     manga,
                     db.getChapters(manga),
                     fetchDetails = true,

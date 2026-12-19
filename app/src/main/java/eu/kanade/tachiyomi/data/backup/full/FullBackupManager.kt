@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.online.LewdSource
 import exh.metadata.metadata.base.getFlatMetadataForManga
 import exh.metadata.metadata.base.insertFlatMetadata
@@ -178,7 +179,7 @@ class FullBackupManager(context: Context) : AbstractBackupManager(context) {
 
         return if (online && source != null) {
             val networkManga =
-                source.getMangaUpdate(
+                source.fetchMangaUpdate(
                     manga,
                     databaseHelper.getChapters(manga),
                     fetchDetails = true,

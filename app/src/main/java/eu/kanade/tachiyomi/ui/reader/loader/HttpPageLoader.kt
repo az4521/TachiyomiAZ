@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import com.elvishew.xlog.XLog
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.source.fetchIndexedPageList
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -144,7 +145,7 @@ class HttpPageLoader(
             try {
                 chapterCache.getPageListFromCache(chapter.chapter)
             } catch (e: Throwable) {
-                source.getPageList(chapter.chapter)
+                source.fetchIndexedPageList(chapter.chapter)
             }
         val rp =
             pages.mapIndexed { index, page ->

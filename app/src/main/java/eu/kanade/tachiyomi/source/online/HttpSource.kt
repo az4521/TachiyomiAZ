@@ -18,6 +18,9 @@ import eu.kanade.tachiyomi.util.lang.awaitSingle
 import exh.log.maybeInjectEHLogger
 import exh.patch.injectPatches
 import exh.source.DelegatedHttpSource
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -92,10 +95,22 @@ abstract class HttpSource : CatalogueSource {
      * of the MD5 of the string: sourcename/language/versionId
      * Note the generated id sets the sign bit to 0.
      */
-    override val id by lazy {
+    override val id: Long by lazy { generateId(name, lang, versionId) }
+
+    /**
+     * Generates a unique ID for the source based on the provided [name], [lang] and [versionId].
+     * It uses the first 16 characters (64 bits) of the MD5 of the string
+     * `"${name.lowercase()}/$lang/$versionId"`. Note the generated id sets the sign bit to 0.
+     *
+     * Can be used to generate outdated IDs, such as when the source name or language needs to be
+     * changed but migrations can be avoided.
+     *
+     * @since tachiyomix 1.7
+     */
+    protected fun generateId(name: String, lang: String, versionId: Int): Long {
         val key = "${name.lowercase()}/$lang/$versionId"
         val bytes = MessageDigest.getInstance("MD5").digest(key.toByteArray())
-        (0..7).map { bytes[it].toLong() and 0xff shl 8 * (7 - it) }.reduce(Long::or) and Long.MAX_VALUE
+        return (0..7).map { bytes[it].toLong() and 0xff shl 8 * (7 - it) }.reduce(Long::or) and Long.MAX_VALUE
     }
 
     /**
@@ -399,6 +414,25 @@ abstract class HttpSource : CatalogueSource {
             .awaitSuccess()
     }
 
+    /**
+     * Get the response of the source image, resuming from [existingSize] bytes when it is > 0.
+     * With the default of 0 this delegates to [getImage], so overrides of that method still apply.
+     *
+     * @since tachiyomix 1.7
+     * @param page the page whose source image has to be downloaded.
+     * @param existingSize bytes already downloaded for this image.
+     */
+    @OptIn(InternalCoroutinesApi::class)
+    suspend fun getImage(page: Page, existingSize: Long = 0L): Response {
+        if (existingSize == 0L) return getImage(page)
+
+        val call = client.newCachelessCallWithProgress(imageRequest(page), page, existingSize)
+        // The body is read after this returns, so cancelling the caller must also cancel the call
+        // to unblock a read stalled on the connection.
+        currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) { if (it != null) call.cancel() }
+        return call.awaitSuccess()
+    }
+
     @Deprecated("Use the non-RxJava API instead", ReplaceWith("getImage"))
     open fun fetchImage(page: Page): Observable<Response> {
         return client.newCachelessCallWithProgress(imageRequest(page), page)
@@ -413,6 +447,17 @@ abstract class HttpSource : CatalogueSource {
      */
     protected open fun imageRequest(page: Page): Request {
         return GET(page.imageUrl!!, headers)
+    }
+
+    /**
+     * Returns the request for getting the music of [Page.musicKey], called right before it's played or
+     * downloaded. Defaults to a GET of [Page.musicKey] as a url, with [headers].
+     *
+     * @since tachiyomix 1.7
+     * @param page the page whose music has to be fetched.
+     */
+    protected open suspend fun musicRequest(page: Page): Request {
+        return GET(page.musicKey!!, headers)
     }
 
     /**

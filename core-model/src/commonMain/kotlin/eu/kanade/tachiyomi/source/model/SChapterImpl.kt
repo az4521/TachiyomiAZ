@@ -19,6 +19,16 @@ class SChapterImpl : SChapter {
 
     override var memo: JsonObject = JsonObject(emptyMap())
 
+    override var thumbnail: SChapter.Thumbnail? = null
+
+    override var language: String? = null
+
+    override var contentAccess: SChapter.ContentAccess = SChapter.ContentAccess.Open
+
+    override var stats: SChapter.Stats = SChapter.Stats()
+
+    override var hasMusic: Boolean = false
+
     /**
      * JavaBean ABI alias used by extensions that normalize Kotlin's legacy
      * `chapter_number` property to `chapterNumber` before resolving accessors.

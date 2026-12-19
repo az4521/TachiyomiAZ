@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.domain.library.ALL_CATEGORIES
 import eu.kanade.tachiyomi.domain.library.selectLibraryMangaToUpdate
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.util.chapter.syncChaptersFromUpdate
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.copyMemoFrom
@@ -371,7 +372,7 @@ class LibraryUpdateService(
         val updateMetadata = preferences.autoUpdateMetadata()
 
         val mangaUpdate =
-            source.getMangaUpdate(
+            source.fetchMangaUpdate(
                 manga,
                 db.getChapters(manga),
                 fetchDetails = updateMetadata,
@@ -396,7 +397,7 @@ class LibraryUpdateService(
             // Update manga details metadata
             try {
                 val update =
-                    source.getMangaUpdate(
+                    source.fetchMangaUpdate(
                         manga,
                         db.getChapters(manga),
                         fetchDetails = true,
@@ -424,7 +425,7 @@ class LibraryUpdateService(
 
             try {
                 val update =
-                    source.getMangaUpdate(
+                    source.fetchMangaUpdate(
                         manga,
                         db.getChapters(manga),
                         fetchDetails = true,

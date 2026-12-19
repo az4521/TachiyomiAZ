@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.download.model.DownloadQueue
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchIndexedPageList
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.getAllImageUrlsFromPageList
@@ -335,7 +336,7 @@ class Downloader(
             val pageList =
                 if (download.pages == null) {
                     // Pull page list from network and add them to download object
-                    download.source.getPageList(download.chapter).also { pages ->
+                    download.source.fetchIndexedPageList(download.chapter).also { pages ->
                         if (pages.isEmpty()) {
                             throw Exception(context.getString(R.string.page_list_empty_error))
                         }

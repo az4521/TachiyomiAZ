@@ -6,6 +6,8 @@ import eu.kanade.tachiyomi.data.database.DatabaseHelper
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.fetchIndexedPageList
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
@@ -71,7 +73,7 @@ class MergedSource : HttpSource() {
                 .toList()
                 .map { loadedManga ->
                     async {
-                        loadedManga.source.getMangaUpdate(
+                        loadedManga.source.fetchMangaUpdate(
                             loadedManga.manga,
                             db.getChapters(loadedManga.manga),
                             fetchDetails = false,
@@ -95,7 +97,7 @@ class MergedSource : HttpSource() {
     override suspend fun getPageList(chapter: SChapter): List<Page> {
         val config = readUrlConfig(chapter.url)
         val source = sourceManager.getOrStub(config.source)
-        val pages = source.getPageList(
+        val pages = source.fetchIndexedPageList(
             SChapter.create().apply {
                 copyFrom(chapter)
                 url = config.url

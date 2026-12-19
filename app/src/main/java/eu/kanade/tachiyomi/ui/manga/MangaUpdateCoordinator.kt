@@ -4,9 +4,10 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.DatabaseHelper
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Manga
+import eu.kanade.tachiyomi.source.MangaUpdateResult
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.fetchMangaUpdate
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.util.chapter.syncChaptersFromUpdate
 import eu.kanade.tachiyomi.util.saveMangaUpdate
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +22,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 /**
- * Shares a single [Source.getMangaUpdate] call between the info and chapters tabs of a
+ * Shares a single [fetchMangaUpdate] call between the info and chapters tabs of a
  * [MangaController], and saves everything it returns.
  *
  * Both tabs are created at once by the pager and each used to fetch on its own — details in one,
@@ -50,7 +51,7 @@ class MangaUpdateCoordinator(
     class Result(val chapters: Pair<List<Chapter>, List<Chapter>>?)
 
     /** The shared fetch: what the source returned, and the chapter sync it was used for. */
-    private class Fetch(val update: SMangaUpdate, val chapters: Pair<List<Chapter>, List<Chapter>>?)
+    private class Fetch(val update: MangaUpdateResult, val chapters: Pair<List<Chapter>, List<Chapter>>?)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -116,7 +117,7 @@ class MangaUpdateCoordinator(
 
     private suspend fun fetch(): Fetch {
         val update =
-            source.getMangaUpdate(
+            source.fetchMangaUpdate(
                 manga,
                 db.getChapters(manga),
                 fetchDetails = true,

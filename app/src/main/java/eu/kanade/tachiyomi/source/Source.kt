@@ -9,6 +9,8 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.util.lang.awaitSingle
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import rx.Observable
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -29,6 +31,20 @@ interface Source {
 
     val lang: String
         get() = ""
+
+    /**
+     * Primary language of the source, as an IETF BCP 47 tag ("mul" for multiple languages,
+     * "und" for undetermined). Falls back to [lang], normalizing the legacy "all" and
+     * "other"/"" values.
+     *
+     * @since tachiyomix 1.7
+     */
+    val language: String
+        get() = when (lang) {
+            "all" -> "mul"
+            "", "other" -> "und"
+            else -> lang
+        }
 
     /**
      * Whether the source has support for latest updates.
@@ -155,3 +171,46 @@ interface Source {
 }
 
 fun Source.icon(): Drawable? = Injekt.get<ExtensionManager>().getAppIconForSource(this)
+
+/**
+ * Result of [fetchMangaUpdate]: the manga and chapters to store after an update.
+ */
+data class MangaUpdateResult(
+    val manga: SManga,
+    val chapters: List<SChapter>,
+)
+
+/**
+ * Calls [Source.getMangaUpdate] and resolves its parts concurrently.
+ *
+ * Both callbacks always run: that is what a pre-1.7 source did before returning, sources answer
+ * cheaply (with what they were given) for the part that wasn't asked for, and some callers rely on
+ * sources handing back chapters even when [fetchChapters] is false.
+ */
+suspend fun Source.fetchMangaUpdate(
+    manga: SManga,
+    chapters: List<SChapter>,
+    fetchDetails: Boolean,
+    fetchChapters: Boolean,
+): MangaUpdateResult {
+    val update = getMangaUpdate(manga, chapters, fetchDetails, fetchChapters)
+    return coroutineScope {
+        val mangaDeferred = async { update.manga() }
+        val chaptersDeferred = async { update.chapters() }
+        MangaUpdateResult(mangaDeferred.await(), chaptersDeferred.await())
+    }
+}
+
+/**
+ * Returns the page list of [chapter], making sure every page has a usable [Page.index]. Pages
+ * created without an index (which makes [Page.index] throw) are rebuilt with their list position.
+ */
+suspend fun Source.fetchIndexedPageList(chapter: SChapter): List<Page> {
+    return getPageList(chapter).mapIndexed { i, page ->
+        if (runCatching { page.index }.isSuccess) {
+            page
+        } else {
+            Page(i, page.url, page.imageUrl, musicKey = page.musicKey).also { it.uri = page.uri }
+        }
+    }
+}
