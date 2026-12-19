@@ -525,6 +525,7 @@
     <string name="publishing_finished">Publishing Finished</string>
     <string name="on_hiatus">On Hiatus</string>
     <string name="cancelled">Cancelled</string>
+    <string name="upcoming">Upcoming</string>
     <string name="remove_from_library">Remove from library</string>
     <string name="manga_info_full_title_label">Title</string>
     <string name="manga_added_library">Added to library</string>

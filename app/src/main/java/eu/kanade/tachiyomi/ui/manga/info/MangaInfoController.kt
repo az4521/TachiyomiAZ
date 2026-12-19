@@ -410,6 +410,8 @@ class MangaInfoController(private val fromSource: Boolean = false) :
                 SManga.PUBLISHING_FINISHED -> R.string.publishing_finished
                 SManga.CANCELLED -> R.string.cancelled
                 SManga.ON_HIATUS -> R.string.on_hiatus
+                SManga.DROPPED -> R.string.dropped
+                SManga.UPCOMING -> R.string.upcoming
                 else -> R.string.unknown
             }
         )
