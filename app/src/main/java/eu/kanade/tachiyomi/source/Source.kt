@@ -177,7 +177,7 @@ fun Source.icon(): Drawable? = Injekt.get<ExtensionManager>().getAppIconForSourc
  */
 data class MangaUpdateResult(
     val manga: SManga,
-    val chapters: List<SChapter>,
+    val chapters: List<SChapter>
 )
 
 /**
@@ -191,7 +191,7 @@ suspend fun Source.fetchMangaUpdate(
     manga: SManga,
     chapters: List<SChapter>,
     fetchDetails: Boolean,
-    fetchChapters: Boolean,
+    fetchChapters: Boolean
 ): MangaUpdateResult {
     val update = getMangaUpdate(manga, chapters, fetchDetails, fetchChapters)
     return coroutineScope {

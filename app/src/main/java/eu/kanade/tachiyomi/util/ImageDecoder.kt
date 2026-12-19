@@ -2,10 +2,10 @@ package eu.kanade.tachiyomi.util
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import tachiyomi.decoder.ImageDecoder as TachiDecoder
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
+import tachiyomi.decoder.ImageDecoder as TachiDecoder
 
 /**
  * Decodes images with the app's own image decoder, for formats Android can't decode on every

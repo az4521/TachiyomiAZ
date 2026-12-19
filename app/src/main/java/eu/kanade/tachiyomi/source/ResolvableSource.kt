@@ -35,7 +35,7 @@ interface ResolvableSource {
          */
         class Manga(
             val manga: SManga,
-            val chapter: SChapter? = null,
+            val chapter: SChapter? = null
         ) : Resource
     }
 }
