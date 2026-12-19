@@ -41,8 +41,8 @@ android {
         minSdkVersion 26
         targetSdkVersion 29
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 8910
-        versionName "v8.9.1-AZ"
+        versionCode 8920
+        versionName "v8.9.2-AZ"
 
         buildConfigField "String", "COMMIT_COUNT", "\"${getCommitCount()}\""
         buildConfigField "String", "COMMIT_SHA", "\"${getGitSha()}\""

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog bulletedList="true">
+    <changelogversion versionName="v8.9.2-AZ" changeDate="">
+        <changelogtext>fix a bunch of compatibility issues with extensions</changelogtext>
+        <changelogtext>app now requires android 8 (because all the extensions require it)</changelogtext>
+        <changelogtext>i honestly forgot all the other stuff i did since the last release it's been like 6 months</changelogtext>
+    </changelogversion>
     <changelogversion versionName="v8.9.1-AZ" changeDate="">
         <changelogtext>bring back android 5 support as a separate version (new extensions probably won't work on it tho)</changelogtext>
         <changelogtext>port the app to iOS (the mihon people won't let me advertise this though, look it up on my github profile)</changelogtext>
