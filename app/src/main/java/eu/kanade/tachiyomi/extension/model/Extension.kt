@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.extension.model
 
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceMigrator
 
 sealed class Extension {
     abstract val name: String
@@ -23,7 +24,9 @@ sealed class Extension {
         val hasUpdate: Boolean = false,
         val isObsolete: Boolean = false,
         val isUnofficial: Boolean = false,
-        val isRedundant: Boolean = false
+        val isRedundant: Boolean = false,
+        /** Migrators named by the `tachiyomix.migratorClass` metadata, empty if there are none. @since tachiyomix 1.7 */
+        val migrators: List<SourceMigrator> = emptyList()
     ) : Extension()
 
     data class Available(

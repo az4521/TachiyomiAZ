@@ -12,6 +12,8 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
+import eu.kanade.tachiyomi.source.SourceMigrator
+import eu.kanade.tachiyomi.source.SourceMigrators
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
 import kotlinx.coroutines.async
@@ -32,8 +34,9 @@ internal object ExtensionLoader {
     private const val EXTENSION_FEATURE = "tachiyomi.extension"
     private const val METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
     private const val METADATA_NSFW = "tachiyomi.extension.nsfw"
+    private const val METADATA_MIGRATOR_CLASS = "tachiyomix.migratorClass"
     const val LIB_VERSION_MIN = 1.2
-    const val LIB_VERSION_MAX = 1.6
+    const val LIB_VERSION_MAX = 1.7
 
     private const val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or PackageManager.GET_SIGNATURES
 
@@ -191,12 +194,37 @@ internal object ExtensionLoader {
                 else -> "all"
             }
 
+        val migrators = loadMigrators(appInfo.metaData.getString(METADATA_MIGRATOR_CLASS), pkgInfo.packageName, classLoader, extName)
+
         val extension =
             Extension.Installed(
                 extName, pkgName, versionName, versionCode, libVersion, lang, isNsfw, sources,
-                isUnofficial = false
+                isUnofficial = false,
+                migrators = migrators
             )
         return LoadResult.Success(extension)
+    }
+
+    /**
+     * Creates the [SourceMigrators] named by [className] and returns the migrators it provides. A broken migrator
+     * class must not fail the extension load, so any error is logged and no migrators are returned.
+     */
+    private fun loadMigrators(
+        className: String?,
+        pkgName: String,
+        classLoader: ClassLoader,
+        extName: String
+    ): List<SourceMigrator> {
+        if (className.isNullOrBlank()) return emptyList()
+
+        return try {
+            val name = className.trim().let { if (it.startsWith(".")) pkgName + it else it }
+            val migrators = Class.forName(name, false, classLoader).getDeclaredConstructor().newInstance() as SourceMigrators
+            migrators.invoke()
+        } catch (e: Throwable) {
+            Timber.e(e, "Extension migrator load error: $extName.")
+            emptyList()
+        }
     }
 
     /**

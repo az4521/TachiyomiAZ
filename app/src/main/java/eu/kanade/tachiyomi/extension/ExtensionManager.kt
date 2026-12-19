@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.extension.util.SourceMigrationRunner
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.lang.asFlow
@@ -23,9 +24,14 @@ import exh.EXH_SOURCE_ID
 import exh.MERGED_SOURCE_ID
 import exh.NHENTAI_SOURCE_ID
 import exh.source.BlacklistedSources
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import rx.Observable
+import timber.log.Timber
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -121,6 +127,16 @@ class ExtensionManager(
     private lateinit var sourceManager: SourceManager
 
     /**
+     * Runs the source migrators of the extensions. Created on first use, after [init] has set [sourceManager].
+     */
+    private val migrationRunner by lazy { SourceMigrationRunner(sourceManager) }
+
+    /**
+     * Runs the source migrations in the background, so installing or starting the app never waits for them.
+     */
+    private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
      * Initializes this manager with the given source manager.
      */
     fun init(sourceManager: SourceManager) {
@@ -149,6 +165,25 @@ class ExtensionManager(
                 .filterIsInstance<LoadResult.Untrusted>()
                 .map { it.extension }
                 .filterNotBlacklisted()
+
+        installedExtensions.forEach { runSourceMigrations(it) }
+    }
+
+    /**
+     * Runs the source migrators of [extension] in the background. Failures are logged and never reach the caller.
+     */
+    private fun runSourceMigrations(extension: Extension.Installed) {
+        if (extension.migrators.isEmpty()) return
+
+        // Snapshot, the list is replaced rather than changed, but reading it from the background needs a fixed value.
+        val installed = installedExtensions
+        migrationScope.launch {
+            try {
+                migrationRunner.run(extension, installed)
+            } catch (e: Throwable) {
+                Timber.e(e, "Source migrations of ${extension.pkgName} failed")
+            }
+        }
     }
 
     // EXH -->
@@ -356,6 +391,7 @@ class ExtensionManager(
 
         installedExtensions += extension
         extension.sources.forEach { sourceManager.registerSource(it) }
+        runSourceMigrations(extension)
     }
 
     /**
@@ -379,6 +415,7 @@ class ExtensionManager(
         mutInstalledExtensions += extension
         installedExtensions = mutInstalledExtensions
         extension.sources.forEach { sourceManager.registerSource(it) }
+        runSourceMigrations(extension)
     }
 
     /**
