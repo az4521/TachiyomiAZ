@@ -38,6 +38,7 @@ class DownloadCache(
     /**
      * The last time the cache was refreshed.
      */
+    @Volatile
     private var lastRenew = 0L
 
     /**
@@ -113,6 +114,12 @@ class DownloadCache(
             .flatMapTo(HashSet()) { it.files }
             .count { !it.endsWith(Downloader.TMP_DIR_SUFFIX) }
     }
+
+    /**
+     * Returns true if the cache is built and current, so a lookup won't scan the whole downloads
+     * folder first. Doesn't wait for a scan in progress.
+     */
+    fun isReady(): Boolean = lastRenew + renewInterval >= System.currentTimeMillis()
 
     /**
      * Checks if the cache needs a renewal and performs it if needed.

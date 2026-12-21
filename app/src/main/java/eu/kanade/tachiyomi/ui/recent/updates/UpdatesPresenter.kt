@@ -110,6 +110,13 @@ class UpdatesPresenter(
      * @param items the list of chapter from the database.
      */
     private fun setDownloadedChapters(items: List<UpdatesItem>) {
+        // Download cache not ready yet, quickly check just the downloads of the mangas in this list instead
+        if (!downloadManager.isCacheReady()) {
+            val downloaded = downloadManager.getDownloadedChapterIdsFromDisk(items.map { it.manga to it.chapter })
+            items.forEach { if (it.chapter.id in downloaded) it.status = Download.DOWNLOADED }
+            return
+        }
+
         for (item in items) {
             val manga = item.manga
             val chapter = item.chapter

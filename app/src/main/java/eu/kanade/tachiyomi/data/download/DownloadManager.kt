@@ -189,6 +189,45 @@ class DownloadManager(private val context: Context) {
     }
 
     /**
+     * Returns true if the download cache is built, so [isChapterDownloaded] answers without
+     * scanning the whole downloads folder first.
+     */
+    fun isCacheReady(): Boolean = cache.isReady()
+
+    /**
+     * Returns the ids of the downloaded chapters among [chapters], read from the folders of their
+     * manga instead of the cache. Only the manga named here are looked at, so this is much quicker
+     * than building the cache when it would mean walking every title in the downloads folder.
+     */
+    fun getDownloadedChapterIdsFromDisk(chapters: List<Pair<Manga, Chapter>>): Set<Long> {
+        val downloaded = HashSet<Long>()
+        chapters.groupBy { it.first.source }.forEach { (sourceId, sourceChapters) ->
+            val source = sourceManager.get(sourceId) ?: return@forEach
+            val mangaDirsByName =
+                provider.findSourceDirs(source)
+                    .flatMap { it.listFiles().orEmpty().toList() }
+                    .groupBy { it.name }
+
+            sourceChapters.groupBy { it.first.id }.values.forEach mangas@{ mangaChapters ->
+                val manga = mangaChapters.first().first
+                val chapterDirNames =
+                    provider.getValidMangaDirNames(manga).distinct()
+                        .flatMap { mangaDirsByName[it].orEmpty() }
+                        .flatMapTo(HashSet()) { dir -> dir.listFiles().orEmpty().mapNotNull { it.name } }
+                if (chapterDirNames.isEmpty()) return@mangas
+
+                mangaChapters.forEach { (_, chapter) ->
+                    val id = chapter.id
+                    if (id != null && provider.getValidChapterDirNames(chapter).any { it in chapterDirNames }) {
+                        downloaded += id
+                    }
+                }
+            }
+        }
+        return downloaded
+    }
+
+    /**
      * Returns the amount of downloaded chapters
      */
     fun getDownloadCount(): Int {

@@ -208,6 +208,13 @@ class ChaptersPresenter(
      * @param chapters the list of chapter from the database.
      */
     private fun setDownloadedChapters(chapters: List<ChapterItem>) {
+        // Download cache not ready yet, check just this manga's folder instead.
+        if (!downloadManager.isCacheReady()) {
+            val downloaded = downloadManager.getDownloadedChapterIdsFromDisk(chapters.map { manga to it })
+            chapters.forEach { if (it.id in downloaded) it.status = Download.DOWNLOADED }
+            return
+        }
+
         for (chapter in chapters) {
             if (downloadManager.isChapterDownloaded(chapter, manga)) {
                 chapter.status = Download.DOWNLOADED
