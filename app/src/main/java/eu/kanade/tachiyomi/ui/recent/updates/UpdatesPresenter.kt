@@ -14,7 +14,9 @@ import eu.kanade.tachiyomi.util.lang.toDateKey
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ class UpdatesPresenter(
                 setDownloadedChapters(list)
                 chapters = list
             }
+            .flowOn(Dispatchers.IO)
     }
 
     /**

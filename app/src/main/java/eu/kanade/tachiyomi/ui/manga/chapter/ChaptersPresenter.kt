@@ -120,13 +120,12 @@ class ChaptersPresenter(
         // changes, and sends the list of chapters to the relay.
         db.getChaptersByMangaIdAsFlow(manga.id)
             .map { chapters ->
-                // Convert every chapter to a model.
-                chapters.map { it.toModel() }
+                // Convert every chapter to a model and find downloaded chapters in the background
+                withIOContext {
+                    chapters.map { it.toModel() }.also { setDownloadedChapters(it) }
+                }
             }
             .onEach { chapters ->
-                // Find downloaded chapters
-                setDownloadedChapters(chapters)
-
                 // Store the last emission
                 this.chapters = chapters
 
