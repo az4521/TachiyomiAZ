@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
+import eu.kanade.tachiyomi.util.system.launchIO
 import rx.Observable
 import rx.android.schedulers.AndroidSchedulers
 import timber.log.Timber
@@ -160,7 +161,7 @@ internal class ExtensionInstaller(private val context: Context) {
      */
     fun cancelInstall(pkgName: String) {
         val downloadId = activeDownloads.remove(pkgName) ?: return
-        downloadManager.remove(downloadId)
+        removeDownload(downloadId)
         Installer.cancelInstallQueue(context, downloadId)
     }
 
@@ -203,10 +204,23 @@ internal class ExtensionInstaller(private val context: Context) {
     private fun deleteDownload(pkgName: String) {
         val downloadId = activeDownloads.remove(pkgName)
         if (downloadId != null) {
-            downloadManager.remove(downloadId)
+            removeDownload(downloadId)
         }
         if (activeDownloads.isEmpty()) {
             downloadReceiver.unregister()
+        }
+    }
+
+    /**
+     * Removes a download and its file from the download manager, in the background.
+     */
+    private fun removeDownload(downloadId: Long) {
+        launchIO {
+            try {
+                downloadManager.remove(downloadId)
+            } catch (e: Exception) {
+                Timber.e(e, "Could not remove extension download")
+            }
         }
     }
 
