@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
+import eu.kanade.tachiyomi.util.system.ImageUtil
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -156,7 +157,7 @@ class DownloadManager(private val context: Context) {
     fun buildPageList(chapterDir: UniFile?): List<Page> {
         val files =
             chapterDir?.listFiles().orEmpty()
-                .filter { "image" in it.type.orEmpty() }
+                .filter { "image" in it.type.orEmpty() || isImageFile(it) }
 
         if (files.isEmpty()) {
             throw Exception("Page list is empty")
@@ -171,6 +172,16 @@ class DownloadManager(private val context: Context) {
             .mapIndexed { i, file ->
                 Page(i, uri = file.uri).apply { status = Page.READY }
             }
+    }
+
+    /**
+     * Returns true if the contents of [file] are an image. The storage provider's type for a file
+     * comes from its extension, and the provider doesn't know newer formats like AVIF on every
+     * Android version, so those pages would otherwise be left out.
+     */
+    private fun isImageFile(file: UniFile): Boolean {
+        if (!file.isFile) return false
+        return runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() != null
     }
 
     /**
