@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.download.model.DownloadQueue
 import eu.kanade.tachiyomi.ui.base.presenter.BasePresenter
+import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -61,6 +62,9 @@ class DownloadPresenter : BasePresenter<DownloadController>() {
     }
 
     fun cancelDownload(download: Download) {
-        downloadManager.deletePendingDownload(download)
+        // Leave the queue right away, since the caller reorders it next. Deleting the files waits for
+        // the download cache if that is being built, so it can't run on the main thread.
+        downloadQueue.remove(download)
+        launchIO { downloadManager.deletePendingDownload(download) }
     }
 }

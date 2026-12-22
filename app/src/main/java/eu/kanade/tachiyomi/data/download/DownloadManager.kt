@@ -209,6 +209,9 @@ class DownloadManager(private val context: Context) {
      * Returns the ids of the downloaded chapters among [chapters], read from the folders of their
      * manga instead of the cache. Only the manga named here are looked at, so this is much quicker
      * than building the cache when it would mean walking every title in the downloads folder.
+     *
+     * Also starts building the cache in the background, once done reading so the two don't compete
+     * for the disk. Otherwise nothing might ever build it, and every call would read the disk.
      */
     fun getDownloadedChapterIdsFromDisk(chapters: List<Pair<Manga, Chapter>>): Set<Long> {
         val downloaded = HashSet<Long>()
@@ -235,7 +238,26 @@ class DownloadManager(private val context: Context) {
                 }
             }
         }
+        cache.renewInBackground()
         return downloaded
+    }
+
+    /**
+     * Returns true if the manga has any downloaded chapters. Reads the manga's folders if the cache
+     * isn't ready, rather than waiting for it, so this must not run on the main thread.
+     *
+     * @param manga the manga to check.
+     * @param source the source of the manga.
+     */
+    fun hasDownloads(
+        manga: Manga,
+        source: Source
+    ): Boolean {
+        if (cache.isReady()) return cache.getDownloadCount(manga) > 0
+
+        return provider.findMangaDirs(manga, source).any { dir ->
+            dir.listFiles().orEmpty().any { it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == false }
+        }
     }
 
     /**
@@ -279,7 +301,7 @@ class DownloadManager(private val context: Context) {
         val chapterDirs = provider.findChapterDirs(chapters, manga, source)
         chapterDirs.forEach { it.delete() }
         cache.removeChapters(chapters, manga)
-        if (cache.getDownloadCount(manga) == 0) { // Delete manga directories if empty
+        if (!hasDownloads(manga, source)) { // Delete manga directories if empty
             chapterDirs.mapNotNull { it.parentFile }.distinctBy { it.uri }.forEach { it.delete() }
         }
     }

@@ -469,14 +469,20 @@ class MangaInfoController(private val fromSource: Boolean = false) :
      * Toggles the favorite status and asks for confirmation to delete downloaded chapters.
      */
     private fun toggleFavorite() {
-        val view = view
-
         val isNowFavorite = presenter.toggleFavorite()
-        if (view != null && !isNowFavorite && presenter.hasDownloads()) {
-            view.snack(view.context.getString(R.string.delete_downloads_for_manga)) {
-                setAction(R.string.action_delete) {
-                    presenter.deleteDownloads()
-                }
+        if (!isNowFavorite) {
+            presenter.offerToDeleteDownloads()
+        }
+    }
+
+    /**
+     * Asks whether to delete the downloads of a manga just removed from the library.
+     */
+    fun showDeleteDownloadsPrompt() {
+        val view = view ?: return
+        view.snack(view.context.getString(R.string.delete_downloads_for_manga)) {
+            setAction(R.string.action_delete) {
+                presenter.deleteDownloads()
             }
         }
     }

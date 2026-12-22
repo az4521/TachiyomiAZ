@@ -7,10 +7,13 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.flow.onEach
+import timber.log.Timber
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Cache where we dump the downloads directory from the filesystem. This class is needed because
@@ -40,6 +43,11 @@ class DownloadCache(
      */
     @Volatile
     private var lastRenew = 0L
+
+    /**
+     * Whether a renewal started by [renewInBackground] is still running.
+     */
+    private val renewingInBackground = AtomicBoolean(false)
 
     /**
      * The root directory for downloads.
@@ -120,6 +128,23 @@ class DownloadCache(
      * folder first. Doesn't wait for a scan in progress.
      */
     fun isReady(): Boolean = lastRenew + renewInterval >= System.currentTimeMillis()
+
+    /**
+     * Renews the cache in the background if it needs it, unless that is already happening. For
+     * callers that read the disk while the cache isn't ready, so that it eventually is.
+     */
+    fun renewInBackground() {
+        if (isReady() || !renewingInBackground.compareAndSet(false, true)) return
+        launchIO {
+            try {
+                checkRenew()
+            } catch (e: Exception) {
+                Timber.e(e, "Could not renew the download cache")
+            } finally {
+                renewingInBackground.set(false)
+            }
+        }
+    }
 
     /**
      * Checks if the cache needs a renewal and performs it if needed.
