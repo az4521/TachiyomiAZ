@@ -120,13 +120,12 @@ class ChaptersPresenter(
         // changes, and sends the list of chapters to the relay.
         db.getChaptersByMangaIdAsFlow(manga.id)
             .map { chapters ->
-                // Convert every chapter to a model.
-                chapters.map { it.toModel() }
+                // Convert every chapter to a model and find downloaded chapters in the background
+                withIOContext {
+                    chapters.map { it.toModel() }.also { setDownloadedChapters(it) }
+                }
             }
             .onEach { chapters ->
-                // Find downloaded chapters
-                setDownloadedChapters(chapters)
-
                 // Store the last emission
                 this.chapters = chapters
 
@@ -209,6 +208,13 @@ class ChaptersPresenter(
      * @param chapters the list of chapter from the database.
      */
     private fun setDownloadedChapters(chapters: List<ChapterItem>) {
+        // Download cache not ready yet, check just this manga's folder instead.
+        if (!downloadManager.isCacheReady()) {
+            val downloaded = downloadManager.getDownloadedChapterIdsFromDisk(chapters.map { manga to it })
+            chapters.forEach { if (it.id in downloaded) it.status = Download.DOWNLOADED }
+            return
+        }
+
         for (chapter in chapters) {
             if (downloadManager.isChapterDownloaded(chapter, manga)) {
                 chapter.status = Download.DOWNLOADED

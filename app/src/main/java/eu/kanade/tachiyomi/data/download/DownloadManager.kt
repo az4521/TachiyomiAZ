@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
+import eu.kanade.tachiyomi.util.system.ImageUtil
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -156,7 +157,7 @@ class DownloadManager(private val context: Context) {
     fun buildPageList(chapterDir: UniFile?): List<Page> {
         val files =
             chapterDir?.listFiles().orEmpty()
-                .filter { "image" in it.type.orEmpty() }
+                .filter { "image" in it.type.orEmpty() || isImageFile(it) }
 
         if (files.isEmpty()) {
             throw Exception("Page list is empty")
@@ -174,6 +175,16 @@ class DownloadManager(private val context: Context) {
     }
 
     /**
+     * Returns true if the contents of [file] are an image. The storage provider's type for a file
+     * comes from its extension, and the provider doesn't know newer formats like AVIF on every
+     * Android version, so those pages would otherwise be left out.
+     */
+    private fun isImageFile(file: UniFile): Boolean {
+        if (!file.isFile) return false
+        return runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() != null
+    }
+
+    /**
      * Returns true if the chapter is downloaded.
      *
      * @param chapter the chapter to check.
@@ -186,6 +197,67 @@ class DownloadManager(private val context: Context) {
         skipCache: Boolean = false
     ): Boolean {
         return cache.isChapterDownloaded(chapter, manga, skipCache)
+    }
+
+    /**
+     * Returns true if the download cache is built, so [isChapterDownloaded] answers without
+     * scanning the whole downloads folder first.
+     */
+    fun isCacheReady(): Boolean = cache.isReady()
+
+    /**
+     * Returns the ids of the downloaded chapters among [chapters], read from the folders of their
+     * manga instead of the cache. Only the manga named here are looked at, so this is much quicker
+     * than building the cache when it would mean walking every title in the downloads folder.
+     *
+     * Also starts building the cache in the background, once done reading so the two don't compete
+     * for the disk. Otherwise nothing might ever build it, and every call would read the disk.
+     */
+    fun getDownloadedChapterIdsFromDisk(chapters: List<Pair<Manga, Chapter>>): Set<Long> {
+        val downloaded = HashSet<Long>()
+        chapters.groupBy { it.first.source }.forEach { (sourceId, sourceChapters) ->
+            val source = sourceManager.get(sourceId) ?: return@forEach
+            val mangaDirsByName =
+                provider.findSourceDirs(source)
+                    .flatMap { it.listFiles().orEmpty().toList() }
+                    .groupBy { it.name }
+
+            sourceChapters.groupBy { it.first.id }.values.forEach mangas@{ mangaChapters ->
+                val manga = mangaChapters.first().first
+                val chapterDirNames =
+                    provider.getValidMangaDirNames(manga).distinct()
+                        .flatMap { mangaDirsByName[it].orEmpty() }
+                        .flatMapTo(HashSet()) { dir -> dir.listFiles().orEmpty().mapNotNull { it.name } }
+                if (chapterDirNames.isEmpty()) return@mangas
+
+                mangaChapters.forEach { (_, chapter) ->
+                    val id = chapter.id
+                    if (id != null && provider.getValidChapterDirNames(chapter).any { it in chapterDirNames }) {
+                        downloaded += id
+                    }
+                }
+            }
+        }
+        cache.renewInBackground()
+        return downloaded
+    }
+
+    /**
+     * Returns true if the manga has any downloaded chapters. Reads the manga's folders if the cache
+     * isn't ready, rather than waiting for it, so this must not run on the main thread.
+     *
+     * @param manga the manga to check.
+     * @param source the source of the manga.
+     */
+    fun hasDownloads(
+        manga: Manga,
+        source: Source
+    ): Boolean {
+        if (cache.isReady()) return cache.getDownloadCount(manga) > 0
+
+        return provider.findMangaDirs(manga, source).any { dir ->
+            dir.listFiles().orEmpty().any { it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == false }
+        }
     }
 
     /**
@@ -229,7 +301,7 @@ class DownloadManager(private val context: Context) {
         val chapterDirs = provider.findChapterDirs(chapters, manga, source)
         chapterDirs.forEach { it.delete() }
         cache.removeChapters(chapters, manga)
-        if (cache.getDownloadCount(manga) == 0) { // Delete manga directories if empty
+        if (!hasDownloads(manga, source)) { // Delete manga directories if empty
             chapterDirs.mapNotNull { it.parentFile }.distinctBy { it.uri }.forEach { it.delete() }
         }
     }

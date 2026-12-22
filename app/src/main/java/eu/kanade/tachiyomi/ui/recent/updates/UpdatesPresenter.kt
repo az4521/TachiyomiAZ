@@ -14,7 +14,9 @@ import eu.kanade.tachiyomi.util.lang.toDateKey
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ class UpdatesPresenter(
                 setDownloadedChapters(list)
                 chapters = list
             }
+            .flowOn(Dispatchers.IO)
     }
 
     /**
@@ -107,6 +110,13 @@ class UpdatesPresenter(
      * @param items the list of chapter from the database.
      */
     private fun setDownloadedChapters(items: List<UpdatesItem>) {
+        // Download cache not ready yet, quickly check just the downloads of the mangas in this list instead
+        if (!downloadManager.isCacheReady()) {
+            val downloaded = downloadManager.getDownloadedChapterIdsFromDisk(items.map { it.manga to it.chapter })
+            items.forEach { if (it.chapter.id in downloaded) it.status = Download.DOWNLOADED }
+            return
+        }
+
         for (item in items) {
             val manga = item.manga
             val chapter = item.chapter

@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.ui.base.presenter.BasePresenter
 import eu.kanade.tachiyomi.ui.manga.MangaUpdateCoordinator
 import eu.kanade.tachiyomi.ui.source.SourceController
 import eu.kanade.tachiyomi.util.removeCovers
+import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import exh.MERGED_SOURCE_ID
 import kotlinx.coroutines.CancellationException
@@ -133,17 +134,25 @@ class MangaInfoPresenter(
     }
 
     /**
-     * Returns true if the manga has any downloads.
+     * Asks the view to offer deleting the manga's downloads, if it has any. The check may read the
+     * disk, so it runs in the background.
      */
-    fun hasDownloads(): Boolean {
-        return downloadManager.getDownloadCount(manga) > 0
+    fun offerToDeleteDownloads() {
+        presenterScope.launch {
+            val hasDownloads = withIOContext { downloadManager.hasDownloads(manga, source) }
+            // It may have been added back to the library in the meantime.
+            if (hasDownloads && !manga.favorite) {
+                view?.showDeleteDownloadsPrompt()
+            }
+        }
     }
 
     /**
-     * Deletes all the downloads for the manga.
+     * Deletes all the downloads for the manga. Runs in the background, as it waits for the download
+     * cache if that is being built, and carries on if the screen is closed.
      */
     fun deleteDownloads() {
-        downloadManager.deleteManga(manga, source)
+        launchIO { downloadManager.deleteManga(manga, source) }
     }
 
     /**
