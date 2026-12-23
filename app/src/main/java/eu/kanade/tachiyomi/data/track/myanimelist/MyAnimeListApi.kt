@@ -42,7 +42,17 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
                 getList().filter { it.title.contains(realQuery, true) }
             } else {
                 val response = client.newCall(GET(searchUrl(query))).await()
-                Jsoup.parse(response.consumeBody())
+                val mangaId = response.redirectedMangaId()
+                val document = Jsoup.parse(response.consumeBody())
+
+                // MAL skips the results list and redirects to /manga/{id}/{title} when there is only one match
+                // This if statement populates the TrackSearch list instead of the section below when only one match
+                if (mangaId != null) {
+                    return@withIOContext listOf(document.toTrackSearch(mangaId))
+                        .filter { it.publishing_type != "Novel" }
+                }
+
+                document
                     .select("div.js-categories-seasonal.js-block-list.list")
                     .select("table").select("tbody")
                     .select("tr").drop(1)
@@ -226,6 +236,7 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
         private const val baseModifyListUrl = "$baseUrl/ownlist/manga"
         private const val PREFIX_MY = "my:"
         private const val TD = "td"
+        private const val MAX_QUERY_LENGTH = 100
 
         fun loginUrl() =
             baseUrl.toUri().buildUpon()
@@ -238,7 +249,7 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
             val col = "c[]"
             return Uri.parse(baseUrl).buildUpon()
                 .appendPath("manga.php")
-                .appendQueryParameter("q", query)
+                .appendQueryParameter("q", query.trimToQueryLimit())
                 .appendQueryParameter(col, "a")
                 .appendQueryParameter(col, "b")
                 .appendQueryParameter(col, "c")
@@ -247,6 +258,10 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
                 .appendQueryParameter(col, "g")
                 .toString()
         }
+
+        // MAL rejects searches over 100 characters, so cut long titles at the last whole word
+        private fun String.trimToQueryLimit() =
+            if (length <= MAX_QUERY_LENGTH) this else take(MAX_QUERY_LENGTH).substringBeforeLast(' ')
 
         private fun exportListUrl() =
             Uri.parse(baseUrl).buildUpon()
@@ -331,6 +346,31 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
 
             return GregorianCalendar(year, month - 1, day).timeInMillis
         }
+
+        // Extract manga {id} from MAL manga page URL
+        private fun Response.redirectedMangaId(): Long? {
+            val path = request.url.pathSegments
+            return if (path.first() == "manga") path.getOrNull(1)?.toLongOrNull() else null
+        }
+
+        // Extract manga information from MAL manga page
+        private fun Document.toTrackSearch(mangaId: Long) =
+            TrackSearch.create(TrackManager.MYANIMELIST).apply {
+                title = select("meta[property=og:title]").attr("content")
+                media_id = mangaId
+                total_chapters = detailsField("Chapters").toIntOrNull() ?: 0
+                summary = select("span[itemprop=description]").text()
+                cover_url = select("meta[property=og:image]").attr("content")
+                tracking_url = mangaUrl(mangaId)
+                publishing_status = detailsField("Status")
+                publishing_type = detailsField("Type")
+                start_date = detailsField("Published").substringBefore(" to ")
+            }
+
+        // Helper function to grab and format data in Document.toTrackSearch
+        private fun Document.detailsField(label: String) =
+            select("td, span").firstOrNull { it.text().removeSuffix(":") == label }
+                ?.parent()?.text()?.removePrefix(label)?.removePrefix(":")?.trim().orEmpty()
 
         private fun Element.searchTitle() = select("strong").text()
 
