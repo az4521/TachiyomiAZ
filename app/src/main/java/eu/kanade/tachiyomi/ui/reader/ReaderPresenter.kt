@@ -354,7 +354,10 @@ class ReaderPresenter(
                 isLoadingAdjacentChapterFlow.value = true
                 try {
                     loadChapter(loader, chapter)
-                    deliverToView { it.moveToPageIndex(0) }
+                    deliverToView { view ->
+                        viewerChapters?.let { view.setChapters(it) }
+                        view.moveToPageIndex(0)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
