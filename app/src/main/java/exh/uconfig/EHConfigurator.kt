@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
+import java.io.IOException
 
 class EHConfigurator {
     private val prefs: PreferencesHelper by injectLazy()
@@ -20,6 +21,10 @@ class EHConfigurator {
     private val configuratorClient =
         OkHttpClient.Builder()
             .maybeInjectEHLogger()
+            // Keep these as soon as they are seen, so that the profile upload already sends them
+            .addInterceptor { chain ->
+                chain.proceed(chain.request()).also { EHPerkCookies.importFromResponse(prefs, it) }
+            }
             .build()
 
     private fun EHentai.requestWithCreds(sp: Int = 1) =
@@ -51,6 +56,8 @@ class EHConfigurator {
         val ehSource = sources.get(EH_SOURCE_ID) as EHentai
         val exhSource = sources.get(EXH_SOURCE_ID) as EHentai
 
+        EHPerkCookies.importFromWebView(prefs)
+
         // Get hath perks
         val perksPage =
             configuratorClient.newCall(
@@ -81,14 +88,25 @@ class EHConfigurator {
 
         Timber.d("Hath perks: $hathPerks")
 
-        configure(ehSource, hathPerks)
-        configure(exhSource, hathPerks)
+        // Configure both sites before reporting a rejected setting on either of them
+        val rejected = listOf(ehSource, exhSource).filterNot { configure(it, hathPerks) }
+        if (rejected.isNotEmpty()) {
+            throw IllegalStateException(
+                "The image quality setting was not accepted by ${rejected.joinToString { it.name }}. " +
+                    "Your account may not be allowed to use this resolution, or may be over its image limit."
+            )
+        }
     }
 
+    /**
+     * Uploads the app's settings profile to [source].
+     *
+     * @return false if the site did not keep the requested image size
+     */
     fun configure(
         source: EHentai,
         hathPerks: EHHathPerksResponse
-    ) {
+    ): Boolean {
         // Delete old app profiles
         val scanReq = source.requestWithCreds().url(source.uconfigUrl).build()
         val resp = configuratorClient.newCall(scanReq).execute().asJsoup()
@@ -131,7 +149,11 @@ class EHConfigurator {
                 .url(source.uconfigUrl)
                 .post(form)
                 .build()
-        ).execute()
+        ).execute().use {
+            if (!it.isSuccessful) {
+                throw IOException("Uploading settings to ${source.name} failed with HTTP ${it.code}")
+            }
+        }
 
         // Persist slot + sk
         source.spPref().set(slot)
@@ -144,10 +166,6 @@ class EHConfigurator {
             response.headers.toMultimap()["Set-Cookie"]?.find {
                 it.startsWith("s=")
             }?.removePrefix("s=")?.substringBefore(';')
-        val hathPerksCookie =
-            response.headers.toMultimap()["Set-Cookie"]?.find {
-                it.startsWith("hath_perks=")
-            }?.removePrefix("hath_perks=")?.substringBefore(';')
 
         if (keyCookie != null) {
             prefs.eh_settingsKey().set(keyCookie)
@@ -155,9 +173,31 @@ class EHConfigurator {
         if (sessionCookie != null) {
             prefs.eh_sessionCookie().set(sessionCookie)
         }
-        if (hathPerksCookie != null) {
-            prefs.eh_hathPerksCookies().set(hathPerksCookie)
-        }
+
+        return isImageSizeApplied(source, slot, form)
+    }
+
+    /**
+     * Reads the profile back, as the site ignores values it doesn't accept without an error.
+     */
+    private fun isImageSizeApplied(
+        source: EHentai,
+        slot: Int,
+        form: FormBody
+    ): Boolean {
+        val requested = (0 until form.size).first { form.name(it) == Entry.IMAGE_SIZE_KEY }.let(form::value)
+        val actual =
+            configuratorClient.newCall(
+                source.requestWithCreds(sp = slot).url(source.uconfigUrl).build()
+            )
+                .execute().asJsoup()
+                .selectFirst("input[name=${Entry.IMAGE_SIZE_KEY}][checked]")
+                ?.attr("value")
+
+        Timber.d("Image size on ${source.name}: requested $requested, got $actual")
+
+        // If the page can't be read there is nothing to compare against, don't report a failure
+        return actual == null || actual == requested
     }
 
     companion object {

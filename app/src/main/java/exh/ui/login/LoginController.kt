@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.base.controller.NucleusController
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.view.gone
 import eu.kanade.tachiyomi.util.view.visible
+import exh.uconfig.EHPerkCookies
 import exh.uconfig.WarnConfigureDialogController
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -198,6 +199,8 @@ class LoginController : NucleusController<EhActivityLoginBinding, LoginPresenter
             preferenceManager.memberIdVal().set(memberId!!)
             preferenceManager.passHashVal().set(passHash!!)
             preferenceManager.igneousVal().set(igneous!!)
+            EHPerkCookies.clear(preferenceManager)
+            EHPerkCookies.importFromWebView(preferenceManager)
 
             return true
         }

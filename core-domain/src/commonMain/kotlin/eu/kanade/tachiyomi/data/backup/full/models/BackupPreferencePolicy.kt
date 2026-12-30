@@ -74,6 +74,7 @@ object BackupPreferencePolicy {
             "eh_settingsKey",
             "eh_sessionCookie",
             "eh_hathPerksCookie",
+            "eh_starCookie",
             "eh_ts_aspNetCookie",
             "eh_ipb_member_id",
             "eh_ipb_pass_hash",

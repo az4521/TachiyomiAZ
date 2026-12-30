@@ -16,11 +16,12 @@ class EhUConfigBuilder {
                     .get()
                     .lowercase()
             ) {
-                "ovrs_2400" -> Entry.ImageSize.`2400`
-                "ovrs_1600" -> Entry.ImageSize.`1600`
+                // The stored names predate E-H replacing 2400x/1600x/780x with 2560x/1920x/800x
+                "ovrs_2400" -> Entry.ImageSize.`2560`
+                "ovrs_1600" -> Entry.ImageSize.`1920`
                 "high" -> Entry.ImageSize.`1280`
-                "med" -> Entry.ImageSize.`980`
-                "low" -> Entry.ImageSize.`780`
+                // 980x no longer exists, "med" can still come from old backups
+                "med", "low" -> Entry.ImageSize.`800`
                 "auto" -> Entry.ImageSize.AUTO
                 else -> Entry.ImageSize.AUTO
             }
@@ -84,6 +85,8 @@ class EhUConfigBuilder {
 }
 
 object Entry {
+    const val IMAGE_SIZE_KEY = "xr"
+
     enum class UseHentaiAtHome(override val value: String) : ConfigItem {
         ANY("0"),
         DEFAULTONLY("1"),
@@ -95,14 +98,13 @@ object Entry {
 
     enum class ImageSize(override val value: String) : ConfigItem {
         AUTO("0"),
-        `2400`("5"),
-        `1600`("4"),
+        `2560`("5"),
+        `1920`("4"),
         `1280`("3"),
-        `980`("2"),
-        `780`("1")
+        `800`("1")
         ;
 
-        override val key = "xr"
+        override val key = IMAGE_SIZE_KEY
     }
 
     enum class TitleDisplayLanguage(override val value: String) : ConfigItem {

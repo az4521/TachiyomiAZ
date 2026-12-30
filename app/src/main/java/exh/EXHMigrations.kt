@@ -153,6 +153,13 @@ object EXHMigrations {
                     }
                 }
 
+                if (oldVersion < 8921) {
+                    // E-Hentai removed the 980x image size
+                    if (preferences.imageQuality().get() == "med") {
+                        preferences.imageQuality().set("low")
+                    }
+                }
+
                 // TODO BE CAREFUL TO NOT FUCK UP MergedSources IF CHANGING URLs
 
                 preferences.eh_lastVersionCode().set(BuildConfig.VERSION_CODE)

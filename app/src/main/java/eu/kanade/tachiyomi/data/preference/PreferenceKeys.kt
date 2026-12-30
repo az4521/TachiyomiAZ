@@ -225,6 +225,8 @@ object PreferenceKeys {
 
     const val eh_hathPerksCookie = "eh_hathPerksCookie"
 
+    const val eh_starCookie = "eh_starCookie"
+
     const val eh_enableExHentai = "enable_exhentai"
 
     const val eh_ts_aspNetCookie = "eh_ts_aspNetCookie"

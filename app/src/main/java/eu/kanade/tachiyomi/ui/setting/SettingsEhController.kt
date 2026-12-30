@@ -459,16 +459,15 @@ class SettingsEhController : SettingsController() {
                 listPreference {
                     defaultValue = "auto"
                     key = PreferenceKeys.eh_ehentai_quality
-                    summary = "The quality of the downloaded images"
+                    summary = "The quality of the downloaded images. The app uses its own settings profile, so the image size set in your browser is not used."
                     title = "Image quality"
                     entries =
                         arrayOf(
                             "Auto",
-                            "2400x",
-                            "1600x",
+                            "2560x",
+                            "1920x",
                             "1280x",
-                            "980x",
-                            "780x"
+                            "800x"
                         )
                     entryValues =
                         arrayOf(
@@ -476,11 +475,19 @@ class SettingsEhController : SettingsController() {
                             "ovrs_2400",
                             "ovrs_1600",
                             "high",
-                            "med",
                             "low"
                         )
 
                     onChange { preferences.imageQuality().reconfigure() }
+                }.dependency = PreferenceKeys.eh_enableExHentai
+
+                preference {
+                    key = "eh_reupload_settings"
+                    isPersistent = false
+                    title = "Re-upload settings"
+                    summary = "Send the settings above to E-Hentai and ExHentai again. Use this if images are stuck at a low resolution, as the site can reset the image quality to Auto when you go over your image limit."
+
+                    onClick { WarnConfigureDialogController.uploadSettings(router) }
                 }.dependency = PreferenceKeys.eh_enableExHentai
             }
 

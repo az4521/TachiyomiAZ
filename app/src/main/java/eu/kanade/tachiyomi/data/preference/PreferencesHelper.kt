@@ -474,6 +474,8 @@ class PreferencesHelper(val context: Context) : DownloadPreferences {
 
     fun eh_hathPerksCookies() = flowPrefs.getString(Keys.eh_hathPerksCookie, "")
 
+    fun eh_starCookie() = flowPrefs.getString(Keys.eh_starCookie, "")
+
     // Lock
     fun eh_lockHash() = flowPrefs.getString(Keys.eh_lock_hash, "")
 

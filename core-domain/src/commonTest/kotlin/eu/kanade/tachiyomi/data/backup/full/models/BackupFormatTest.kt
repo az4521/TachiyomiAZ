@@ -224,6 +224,7 @@ class BackupFormatTest {
         listOf(
             "lock_hash",
             "eh_sessionCookie",
+            "eh_starCookie",
             "eh_ipb_pass_hash",
             "track_token_3",
             "pref_mangasync_password_1"

@@ -31,6 +31,7 @@ import exh.metadata.metadata.RaisedSearchMetadata.Companion.TAG_TYPE_VIRTUAL
 import exh.metadata.metadata.base.RaisedTag
 import exh.metadata.nullIfBlank
 import exh.metadata.parseHumanReadableByteCount
+import exh.uconfig.EHPerkCookies
 import exh.ui.login.LoginController
 import exh.util.UriFilter
 import exh.util.UriGroup
@@ -676,7 +677,12 @@ class EHentai(
 
             val hathPerksCookie = prefs.eh_hathPerksCookies().get()
             if (hathPerksCookie.isNotBlank()) {
-                cookies["hath_perks"] = hathPerksCookie
+                cookies[EHPerkCookies.HATH_PERKS_COOKIE] = hathPerksCookie
+            }
+
+            val starCookie = prefs.eh_starCookie().get()
+            if (starCookie.isNotBlank()) {
+                cookies[EHPerkCookies.STAR_COOKIE] = starCookie
             }
         }
 
