@@ -12,7 +12,8 @@ plugins {
 //    real user databases that must never be touched by anything else. SQLDelight is handed an
 //    already-open helper and only generates typed queries over it.
 //  - On iOS there are no existing databases, so SQLDelight owns the schema outright via
-//    Database.Schema.create(). See IosDatabaseFactory in iosMain.
+//    Database.Schema.create(). See IosDatabaseFactory in iosMain. Installs from the nightlies do
+//    exist now, so any change to a table also needs a numbered .sqm migration next to the .sq files.
 //
 // Both read the same .sq files, so the table definitions cannot drift apart.
 kotlin {

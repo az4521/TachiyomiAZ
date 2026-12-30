@@ -1,0 +1,2 @@
+-- iOS only: Android upgrades its database in DbOpenCallback, where this is version 19.
+ALTER TABLE chapters ADD COLUMN chapter_hidden INTEGER NOT NULL DEFAULT 0;
