@@ -161,6 +161,8 @@ class Downloader(
      * Stops the downloader.
      */
     fun stop(reason: String? = null) {
+        // Only count as "complete" if download ran to the end (Not canceled)
+        val wasRunning = isRunning
         destroySubscriptions()
         queue
             .filter { it.status == Download.DOWNLOADING }
@@ -174,7 +176,11 @@ class Downloader(
                 notifier.onPaused()
             } else {
                 notifier.dismissProgress()
-                notifier.onComplete()
+                if (wasRunning) {
+                    notifier.onComplete()
+                } else {
+                    notifier.errorThrown = false
+                }
             }
         }
     }
@@ -395,7 +401,7 @@ class Downloader(
                             ensureActive()
                             getOrDownloadImage(page, download, tmpDir)
                             // Do when page is downloaded.
-                            notifier.onProgressChange(download)
+                            withUIContext { notifier.onProgressChange(download) }
                         }
                     }
                 }

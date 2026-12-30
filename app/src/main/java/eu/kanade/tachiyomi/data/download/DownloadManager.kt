@@ -107,7 +107,7 @@ class DownloadManager(private val context: Context) {
 
         if (downloads.isEmpty()) {
             DownloadService.stop(context)
-            downloader.queue.clear()
+            downloader.clearQueue()
             return
         }
 
