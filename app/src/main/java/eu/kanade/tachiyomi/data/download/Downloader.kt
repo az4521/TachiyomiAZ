@@ -282,9 +282,13 @@ class Downloader(
         // Called in background thread, the operation can be slow with SAF.
         val chaptersWithoutDir =
             async(Dispatchers.IO) {
+                val downloadedNames =
+                    provider.findMangaDirs(manga, source)
+                        .flatMapTo(HashSet()) { dir -> dir.listFiles().orEmpty().mapNotNull { it.name } }
+
                 chapters
                     // Filter out those already downloaded.
-                    .filter { provider.findChapterDir(it, manga, source) == null }
+                    .filter { chapter -> provider.getValidChapterDirNames(chapter).none { it in downloadedNames } }
                     // Add chapters to queue from the start.
                     .sortedByDescending { it.source_order }
             }
