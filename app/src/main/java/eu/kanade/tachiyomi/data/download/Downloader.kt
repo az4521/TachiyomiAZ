@@ -30,7 +30,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -266,6 +268,16 @@ class Downloader(
     }
 
     /**
+     * Runs [block] while nothing is downloading from a source. A cancelled download can still be
+     * writing its last page, so this waits for it to finish.
+     *
+     * @param sourceId the id of the source.
+     */
+    suspend fun withSourceIdle(sourceId: Long, block: () -> Unit) {
+        sourceMutexes.getOrPut(sourceId) { Mutex() }.withLock { block() }
+    }
+
+    /**
      * Creates a download object for every chapter and adds them to the downloads queue.
      *
      * @param manga the manga of the chapters to download.
@@ -374,6 +386,9 @@ class Downloader(
                 repeat(5) {
                     launch {
                         for (page in resolved) {
+                            // Taking a page that is already waiting needs to check and make sure
+                            // user didn't cancel active download.
+                            ensureActive()
                             getOrDownloadImage(page, download, tmpDir)
                             // Do when page is downloaded.
                             notifier.onProgressChange(download)
@@ -387,6 +402,8 @@ class Downloader(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Throwable) {
+            // Cancelling deletes the folder, so a page still in progress can fail. Don't report it.
+            currentCoroutineContext().ensureActive()
             // If the page list threw, it will resume here
             download.status = Download.ERROR
             notifier.onError(error.message, download.chapter.name)
