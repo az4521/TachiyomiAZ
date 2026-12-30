@@ -40,6 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.yield
 import okhttp3.Response
 import timber.log.Timber
 import uy.kohesive.injekt.api.get
@@ -234,13 +235,17 @@ class Downloader(
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 downloadsFlow.collect { downloads ->
                     downloads.forEach { download ->
-                        launch {
+                        launch(start = CoroutineStart.UNDISPATCHED) {
                             // Order matters: take the source's mutex before a permit, so a
                             // download waiting its turn within a source does not sit on one of
                             // the five slots.
                             val mutex = sourceMutexes.getOrPut(download.source.id) { Mutex() }
                             mutex.withLock {
                                 sourceSemaphore.withPermit {
+                                    // Let the rest of the queue line up before starting any slow work.
+                                    yield()
+                                    // Queued chapter may have been removed from the queue while it waited.
+                                    if (download !in queue) return@withPermit
                                     try {
                                         val result = downloadChapter(download)
                                         withUIContext { completeDownload(result) }
