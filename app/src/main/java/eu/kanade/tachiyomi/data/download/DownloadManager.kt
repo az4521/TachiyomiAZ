@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.ImageUtil
+import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -91,7 +92,9 @@ class DownloadManager(private val context: Context) {
      * @param isNotification value that determines if status is set (needed for view updates)
      */
     fun clearQueue(isNotification: Boolean = false) {
+        val downloads = queue.toList()
         downloader.clearQueue(isNotification)
+        launchIO { deletePartialDownloads(downloads) }
     }
 
     /**
@@ -281,8 +284,31 @@ class DownloadManager(private val context: Context) {
      *
      * @param download the download to cancel.
      */
-    fun deletePendingDownload(download: Download) {
+    suspend fun deletePendingDownload(download: Download) {
+        deletePartialDownloads(listOf(download))
         deleteChapters(listOf(download.chapter), download.manga, download.source)
+    }
+
+    /**
+     * Deletes the temporary folders of unfinished downloads, which [deleteChapters] doesn't look
+     * for. Each manga's folder is only listed once, however many of its chapters are given.
+     *
+     * @param downloads the downloads to delete the temporary folders of.
+     */
+    private suspend fun deletePartialDownloads(downloads: List<Download>) {
+        downloads.groupBy { it.manga.id }.values.forEach { mangaDownloads ->
+            val tmpDirNames =
+                mangaDownloads.flatMapTo(HashSet()) { download ->
+                    provider.getValidChapterDirNames(download.chapter).map { it + Downloader.TMP_DIR_SUFFIX }
+                }
+            val download = mangaDownloads.first()
+            downloader.withSourceIdle(download.source.id) {
+                provider.findMangaDirs(download.manga, download.source)
+                    .flatMap { it.listFiles().orEmpty().toList() }
+                    .filter { it.name in tmpDirNames }
+                    .forEach { it.delete() }
+            }
+        }
     }
 
     /**
