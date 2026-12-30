@@ -237,7 +237,7 @@ class Downloader(
                                     // Let the rest of the queue line up before starting any slow work.
                                     yield()
                                     // Queued chapter may have been removed from the queue while it waited.
-                                    // if (download !in queue) return@withPermit
+                                    if (download !in queue) return@withPermit
                                     try {
                                         val result = downloadChapter(download)
                                         withUIContext { completeDownload(result) }
