@@ -62,6 +62,9 @@ fun mergeBackupChapters(
         // A bookmark on either side survives.
         chapter.bookmark = chapter.bookmark || dbChapter.bookmark
 
+        // A chapter being hidden on either side survives.
+        chapter.chapter_hidden = chapter.chapter_hidden || dbChapter.chapter_hidden
+
         if (dbChapter.read && !chapter.read) {
             // Already read on this device; keep that, and the position it was read to.
             chapter.read = true
@@ -90,5 +93,6 @@ private fun Chapter.hasSameStateAs(other: Chapter): Boolean =
         source_order == other.source_order &&
         read == other.read &&
         bookmark == other.bookmark &&
+        chapter_hidden == other.chapter_hidden &&
         last_page_read == other.last_page_read &&
         memo == other.memo

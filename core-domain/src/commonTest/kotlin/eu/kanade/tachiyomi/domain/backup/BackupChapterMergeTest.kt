@@ -42,6 +42,27 @@ class BackupChapterMergeTest {
         assertEquals(99L, result.toUpdate.single().id)
     }
 
+    @Test
+    fun `a chapter hidden on either side stays hidden`() {
+        val backup = listOf(chapter("/c1").apply { chapter_hidden = true }, chapter("/c2"))
+        val db = listOf(chapter("/c1", id = 1L), chapter("/c2", id = 2L).apply { chapter_hidden = true })
+
+        val result = mergeBackupChapters(manga(), backup, db)
+
+        assertEquals(2, result.toUpdate.size)
+        assertTrue(result.toUpdate.all { it.chapter_hidden })
+    }
+
+    @Test
+    fun `a hidden chapter the database does not have is inserted still hidden`() {
+        val backup = listOf(chapter("/gone").apply { chapter_hidden = true }, chapter("/c1").apply { read = true })
+
+        val result = mergeBackupChapters(manga(), backup, listOf(chapter("/c1", id = 1L)))
+
+        assertTrue(result.toInsert.single().chapter_hidden)
+        assertEquals("/c1", result.toUpdate.single().url)
+    }
+
     /**
      * The reason the merge partitions at all. These have no id, so handing them to an update --
      * which writes by id -- silently does nothing, and the chapter is lost.

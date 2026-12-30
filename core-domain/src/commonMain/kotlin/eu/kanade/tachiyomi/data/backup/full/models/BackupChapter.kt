@@ -26,7 +26,9 @@ class BackupChapter(
     @ProtoNumber(9) var chapterNumber: Float = 0F,
     @ProtoNumber(10) var sourceOrder: Int = 0,
     // memo holds the chapter's extra JSON metadata serialized as bytes, defaulting to "{}" (extlib 1.6)
-    @ProtoNumber(13) var memo: ByteArray = jsonObjectEmptyBytes
+    @ProtoNumber(13) var memo: ByteArray = jsonObjectEmptyBytes,
+    // AZ only, numbered well clear of the fields other forks use
+    @ProtoNumber(900) var chapterHidden: Boolean = false
 ) {
     fun toChapterImpl(): ChapterImpl {
         return ChapterImpl().apply {
@@ -41,6 +43,7 @@ class BackupChapter(
             date_upload = this@BackupChapter.dateUpload
             source_order = this@BackupChapter.sourceOrder
             memo = memoColumnAdapter.decode(this@BackupChapter.memo)
+            chapter_hidden = this@BackupChapter.chapterHidden
         }
     }
 
@@ -57,7 +60,8 @@ class BackupChapter(
                 dateFetch = chapter.date_fetch,
                 dateUpload = chapter.date_upload,
                 sourceOrder = chapter.source_order,
-                memo = memoColumnAdapter.encode(chapter.memo)
+                memo = memoColumnAdapter.encode(chapter.memo),
+                chapterHidden = chapter.chapter_hidden
             )
         }
     }

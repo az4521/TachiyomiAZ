@@ -23,7 +23,7 @@ class DbOpenCallback : SupportSQLiteOpenHelper.Callback(DATABASE_VERSION) {
         /**
          * Version of the database.
          */
-        const val DATABASE_VERSION = 18 // [EXH + J2K DRAGNDROP + AZ MERGEDSOURES + DEV DATESORT + 1.4 EXTLIB + 1.6 MEMO + TRACK PRIVATE]
+        const val DATABASE_VERSION = 19 // [EXH + J2K DRAGNDROP + AZ MERGEDSOURES + DEV DATESORT + 1.4 EXTLIB + 1.6 MEMO + TRACK PRIVATE + HIDDEN CHAPTERS]
     }
 
     override fun onCreate(db: SupportSQLiteDatabase) =
@@ -155,6 +155,9 @@ class DbOpenCallback : SupportSQLiteOpenHelper.Callback(DATABASE_VERSION) {
         if (oldVersion < 18) {
             // Private tracking flag, used by trackers that support hiding an entry (e.g. MangaBaka)
             db.execSQL(TrackTable.addPrivate)
+        }
+        if (oldVersion < 19) {
+            db.execSQL(ChapterTable.addHidden)
         }
     }
 

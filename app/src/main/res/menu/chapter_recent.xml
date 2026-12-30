@@ -25,4 +25,14 @@
         android:title="@string/action_mark_as_unread"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_hide"
+        android:title="@string/action_hide"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_unhide"
+        android:title="@string/action_unhide"
+        app:showAsAction="ifRoom" />
+
 </menu>

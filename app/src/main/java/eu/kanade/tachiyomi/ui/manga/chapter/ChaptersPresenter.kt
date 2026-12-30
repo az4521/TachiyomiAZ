@@ -304,7 +304,7 @@ class ChaptersPresenter(
      * Returns the next unread chapter or null if everything is read.
      */
     fun getNextUnreadChapter(): ChapterItem? {
-        return chapters.sortedByDescending { it.source_order }.find { !it.read }
+        return chapters.sortedByDescending { it.source_order }.find { !it.read && !it.chapter_hidden }
     }
 
     /**
@@ -377,6 +377,23 @@ class ChaptersPresenter(
                 chapter.bookmark = bookmarked
             }
             db.updateChaptersProgress(selectedChapters)
+        }
+    }
+
+    /**
+     * Hides or unhides the given list of chapters.
+     * @param selectedChapters the list of chapters to change.
+     * @param hidden whether to hide or unhide the chapters.
+     */
+    fun hideChapters(
+        selectedChapters: List<ChapterItem>,
+        hidden: Boolean
+    ) {
+        launchIO {
+            selectedChapters.forEach { chapter ->
+                chapter.chapter_hidden = hidden
+            }
+            db.updateChaptersHidden(selectedChapters)
         }
     }
 
@@ -468,12 +485,23 @@ class ChaptersPresenter(
     }
 
     /**
+     * Sets whether hidden chapters are listed and requests an UI update.
+     * @param showHidden whether to display hidden chapters along with the rest.
+     */
+    fun setHiddenFilter(showHidden: Boolean) {
+        manga.hiddenFilter = if (showHidden) Manga.SHOW_HIDDEN else Manga.SHOW_ALL
+        db.updateFlags(manga)
+        refreshChapters()
+    }
+
+    /**
      * Removes all filters and requests an UI update.
      */
     fun removeFilters() {
         manga.readFilter = Manga.SHOW_ALL
         manga.downloadedFilter = Manga.SHOW_ALL
         manga.bookmarkedFilter = Manga.SHOW_ALL
+        manga.hiddenFilter = Manga.SHOW_ALL
         db.updateFlags(manga)
         refreshChapters()
     }
@@ -523,6 +551,13 @@ class ChaptersPresenter(
      */
     fun onlyBookmarked(): Boolean {
         return manga.bookmarkedFilter == Manga.SHOW_BOOKMARKED
+    }
+
+    /**
+     * Whether hidden chapters are displayed.
+     */
+    fun showHidden(): Boolean {
+        return manga.hiddenFilter == Manga.SHOW_HIDDEN
     }
 
     /**

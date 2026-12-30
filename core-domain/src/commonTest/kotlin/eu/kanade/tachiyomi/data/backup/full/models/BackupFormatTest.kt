@@ -146,7 +146,8 @@ class BackupFormatTest {
                 chapterNumber = 1f,
                 read = true,
                 bookmark = true,
-                lastPageRead = 12
+                lastPageRead = 12,
+                chapterHidden = true
             )
         val bytes = proto.encodeToByteArray(BackupChapter.serializer(), chapter)
         val decoded = proto.decodeFromByteArray(BackupChapter.serializer(), bytes)
@@ -154,6 +155,7 @@ class BackupFormatTest {
         assertEquals(true, decoded.read)
         assertEquals(true, decoded.bookmark)
         assertEquals(12, decoded.lastPageRead)
+        assertEquals(true, decoded.chapterHidden)
         assertContentEquals(bytes, proto.encodeToByteArray(BackupChapter.serializer(), decoded))
     }
 

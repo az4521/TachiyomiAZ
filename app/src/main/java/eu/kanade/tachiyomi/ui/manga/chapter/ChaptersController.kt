@@ -185,6 +185,7 @@ class ChaptersController :
         val menuFilterUnread = menu.findItem(R.id.action_filter_unread)
         val menuFilterDownloaded = menu.findItem(R.id.action_filter_downloaded)
         val menuFilterBookmarked = menu.findItem(R.id.action_filter_bookmarked)
+        val menuFilterHidden = menu.findItem(R.id.action_filter_hidden)
         val menuFilterEmpty = menu.findItem(R.id.action_filter_empty)
 
         // Set correct checkbox values.
@@ -193,8 +194,11 @@ class ChaptersController :
         menuFilterDownloaded.isChecked = presenter.onlyDownloaded()
         menuFilterDownloaded.isEnabled = !presenter.forceDownloaded()
         menuFilterBookmarked.isChecked = presenter.onlyBookmarked()
+        menuFilterHidden.isChecked = presenter.showHidden()
 
-        val filterSet = presenter.onlyRead() || presenter.onlyUnread() || presenter.onlyDownloaded() || presenter.onlyBookmarked()
+        val filterSet =
+            presenter.onlyRead() || presenter.onlyUnread() || presenter.onlyDownloaded() ||
+                presenter.onlyBookmarked() || presenter.showHidden()
 
         if (filterSet) {
             val filterColor = activity!!.getResourceColor(R.attr.colorFilterActive)
@@ -277,6 +281,11 @@ class ChaptersController :
             R.id.action_filter_bookmarked -> {
                 item.isChecked = !item.isChecked
                 presenter.setBookmarkedFilter(item.isChecked)
+                activity?.invalidateOptionsMenu()
+            }
+            R.id.action_filter_hidden -> {
+                item.isChecked = !item.isChecked
+                presenter.setHiddenFilter(item.isChecked)
                 activity?.invalidateOptionsMenu()
             }
             R.id.action_filter_empty -> {
@@ -477,6 +486,8 @@ class ChaptersController :
             menu.findItem(R.id.action_remove_bookmark)?.isVisible = chapters.all { it.chapter.bookmark }
             menu.findItem(R.id.action_mark_as_read)?.isVisible = chapters.any { !it.chapter.read }
             menu.findItem(R.id.action_mark_as_unread)?.isVisible = chapters.all { it.chapter.read }
+            menu.findItem(R.id.action_hide)?.isVisible = chapters.any { !it.chapter.chapter_hidden }
+            menu.findItem(R.id.action_unhide)?.isVisible = chapters.any { it.chapter.chapter_hidden }
             menu.findItem(R.id.action_remove_page_cache)?.isVisible = true
 
             // Hide FAB to avoid interfering with the bottom action toolbar
@@ -502,6 +513,8 @@ class ChaptersController :
             R.id.action_remove_bookmark -> bookmarkChapters(getSelectedChapters(), false)
             R.id.action_mark_as_read -> markAsRead(getSelectedChapters())
             R.id.action_mark_as_unread -> markAsUnread(getSelectedChapters())
+            R.id.action_hide -> hideChapters(getSelectedChapters(), true)
+            R.id.action_unhide -> hideChapters(getSelectedChapters(), false)
             R.id.action_mark_previous_as_read -> markPreviousAsRead(getSelectedChapters()[0])
             R.id.action_remove_page_cache -> removePageCache(getSelectedChapters())
             else -> return false
@@ -530,6 +543,8 @@ class ChaptersController :
             R.id.action_remove_bookmark -> bookmarkChapters(chapters, false)
             R.id.action_mark_as_read -> markAsRead(chapters)
             R.id.action_mark_as_unread -> markAsUnread(chapters)
+            R.id.action_hide -> hideChapters(chapters, true)
+            R.id.action_unhide -> hideChapters(chapters, false)
             R.id.action_mark_previous_as_read -> markPreviousAsRead(chapter)
             R.id.action_remove_page_cache -> removePageCache(chapters)
         }
@@ -612,6 +627,14 @@ class ChaptersController :
         destroyActionModeIfNeeded()
     }
 
+    private fun hideChapters(
+        chapters: List<ChapterItem>,
+        hidden: Boolean
+    ) {
+        presenter.hideChapters(chapters, hidden)
+        destroyActionModeIfNeeded()
+    }
+
     fun deleteChapters(chapters: List<ChapterItem>) {
         destroyActionModeIfNeeded()
         if (chapters.isEmpty()) return
@@ -641,7 +664,7 @@ class ChaptersController :
 
     private fun getUnreadChaptersSorted() =
         presenter.chapters
-            .filter { !it.read && it.status == Download.NOT_DOWNLOADED }
+            .filter { !it.read && !it.chapter_hidden && it.status == Download.NOT_DOWNLOADED }
             .distinctBy { it.name }
             .sortedByDescending { it.source_order }
 
@@ -655,8 +678,8 @@ class ChaptersController :
                     showCustomDownloadDialog()
                     return
                 }
-                R.id.download_unread -> presenter.chapters.filter { !it.read }
-                R.id.download_all -> presenter.chapters
+                R.id.download_unread -> presenter.chapters.filter { !it.read && !it.chapter_hidden }
+                R.id.download_all -> presenter.chapters.filterNot { it.chapter_hidden }
                 else -> emptyList()
             }
         if (chaptersToDownload.isNotEmpty()) {
@@ -666,7 +689,7 @@ class ChaptersController :
     }
 
     private fun showCustomDownloadDialog() {
-        DownloadCustomChaptersDialog(this, presenter.chapters.size).showDialog(router)
+        DownloadCustomChaptersDialog(this, presenter.chapters.count { !it.chapter_hidden }).showDialog(router)
     }
 
     override fun downloadCustomChapters(amount: Int) {

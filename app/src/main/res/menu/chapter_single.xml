@@ -31,6 +31,14 @@
         android:title="@string/action_mark_as_unread" />
 
     <item
+        android:id="@+id/action_hide"
+        android:title="@string/action_hide" />
+
+    <item
+        android:id="@+id/action_unhide"
+        android:title="@string/action_unhide" />
+
+    <item
         android:id="@+id/action_mark_previous_as_read"
         android:title="@string/action_mark_previous_as_read" />
 

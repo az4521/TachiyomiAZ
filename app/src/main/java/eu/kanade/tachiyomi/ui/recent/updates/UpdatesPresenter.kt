@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -64,6 +65,9 @@ class UpdatesPresenter(
             }
 
         return db.getRecentChaptersAsFlow(cal.timeInMillis)
+            .combine(preferences.updatesShowHidden().asFlow()) { mangaChapters, showHidden ->
+                if (showHidden) mangaChapters else mangaChapters.filterNot { it.chapter.chapter_hidden }
+            }
             // Convert to a list of recent chapters.
             .map { mangaChapters ->
                 val map = TreeMap<Date, MutableList<MangaChapter>> { d1, d2 -> d2.compareTo(d1) }
@@ -171,6 +175,22 @@ class UpdatesPresenter(
                         ?.let { updateTrackChapterMarkedRead(manga, it.toInt()) }
                 }
         }
+    }
+
+    /**
+     * Hide or unhide selected chapters
+     *
+     * @param items list of selected chapters
+     * @param hidden hidden status
+     */
+    fun hideChapters(
+        items: List<UpdatesItem>,
+        hidden: Boolean
+    ) {
+        val chapters = items.map { it.chapter }
+        chapters.forEach { it.chapter_hidden = hidden }
+
+        launchIO { db.updateChaptersHidden(chapters) }
     }
 
     /**

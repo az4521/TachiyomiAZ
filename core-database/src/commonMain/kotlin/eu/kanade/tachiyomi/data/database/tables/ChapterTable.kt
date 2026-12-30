@@ -29,6 +29,8 @@ object ChapterTable {
 
     const val COL_MEMO = "memo"
 
+    const val COL_CHAPTER_HIDDEN = "chapter_hidden"
+
     val createTableQuery: String
         get() =
             """CREATE TABLE $TABLE(
@@ -45,6 +47,7 @@ object ChapterTable {
             $COL_DATE_FETCH LONG NOT NULL,
             $COL_DATE_UPLOAD LONG NOT NULL,
             $COL_MEMO BLOB NOT NULL DEFAULT '{}',
+            $COL_CHAPTER_HIDDEN BOOLEAN NOT NULL DEFAULT 0,
             FOREIGN KEY($COL_MANGA_ID) REFERENCES ${MangaTable.TABLE} (${MangaTable.COL_ID})
             ON DELETE CASCADE
             )"""
@@ -71,4 +74,7 @@ object ChapterTable {
 
     val dropMemo: String
         get() = "ALTER TABLE $TABLE DROP COLUMN $COL_MEMO"
+
+    val addHidden: String
+        get() = "ALTER TABLE $TABLE ADD COLUMN $COL_CHAPTER_HIDDEN BOOLEAN NOT NULL DEFAULT 0"
 }

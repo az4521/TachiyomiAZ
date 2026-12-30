@@ -37,6 +37,7 @@ class LibraryItem(val manga: LibraryManga, private val libraryDisplayMode: Prefe
     // SY <--
 
     var downloadCount = -1
+    var hiddenCount = -1
     var unreadCount = -1
 
     // SY -->

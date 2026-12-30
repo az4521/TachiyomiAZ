@@ -88,7 +88,8 @@ interface ChapterQueries : DbProvider {
                     chapter.source_order.toLong(),
                     chapter.date_fetch,
                     chapter.date_upload,
-                    memoColumnAdapter.encode(chapter.memo)
+                    memoColumnAdapter.encode(chapter.memo),
+                    if (chapter.chapter_hidden) 1L else 0L
                 )
                 chapter.id = sqlDatabase.chaptersQueries.lastInsertRowId().executeAsOne()
             } else {
@@ -105,6 +106,7 @@ interface ChapterQueries : DbProvider {
                     chapter.date_fetch,
                     chapter.date_upload,
                     memoColumnAdapter.encode(chapter.memo),
+                    if (chapter.chapter_hidden) 1L else 0L,
                     id
                 )
             }
@@ -127,8 +129,13 @@ interface ChapterQueries : DbProvider {
         }
     }
 
-    /** ChapterBackupPutResolver wrote read, bookmark and last_page_read only. */
-    fun updateChaptersBackup(chapters: List<Chapter>) = updateChaptersProgress(chapters)
+    /** ChapterBackupPutResolver wrote read, bookmark, last_page_read and hidden only. */
+    fun updateChaptersBackup(chapters: List<Chapter>) {
+        sqlDatabase.chaptersQueries.transaction {
+            updateChaptersProgress(chapters)
+            updateChaptersHidden(chapters)
+        }
+    }
 
     /** ChapterProgressPutResolver wrote read, bookmark and last_page_read only. */
     fun updateChapterProgress(chapter: Chapter) {
@@ -145,6 +152,16 @@ interface ChapterQueries : DbProvider {
     fun updateChaptersProgress(chapters: List<Chapter>) {
         sqlDatabase.chaptersQueries.transaction {
             chapters.forEach { updateChapterProgress(it) }
+        }
+    }
+
+    fun updateChaptersHidden(chapters: List<Chapter>) {
+        sqlDatabase.chaptersQueries.transaction {
+            chapters.forEach { chapter ->
+                chapter.id?.let {
+                    sqlDatabase.chaptersQueries.updateChapterHidden(if (chapter.chapter_hidden) 1L else 0L, it)
+                }
+            }
         }
     }
 

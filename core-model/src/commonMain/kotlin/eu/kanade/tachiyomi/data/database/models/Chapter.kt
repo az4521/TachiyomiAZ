@@ -12,6 +12,8 @@ interface Chapter : SChapter, JavaSerializable {
 
     var bookmark: Boolean
 
+    var chapter_hidden: Boolean
+
     var last_page_read: Int
 
     var date_fetch: Long

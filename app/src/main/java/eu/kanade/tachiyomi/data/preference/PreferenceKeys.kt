@@ -133,6 +133,8 @@ object PreferenceKeys {
 
     const val filterLewd = "pref_filter_lewd_key"
 
+    const val filterHidden = "pref_filter_hidden_key"
+
     const val librarySortingMode = "library_sorting_mode"
 
     const val librarySortingAscending = "library_sorting_ascending"
@@ -170,6 +172,8 @@ object PreferenceKeys {
     const val downloadBadge = "display_download_badge"
 
     const val unreadBadge = "display_unread_badge"
+
+    const val hiddenBadge = "display_hidden_badge"
 
     const val skipPreMigration = "skip_pre_migration"
 
@@ -288,4 +292,6 @@ object PreferenceKeys {
     const val defaultUserAgent = "default_user_agent"
 
     const val disallowNonAsciiFilenames = "disallow_non_ascii_filenames"
+
+    const val updatesShowHidden = "updates_show_hidden"
 }

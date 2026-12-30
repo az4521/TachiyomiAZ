@@ -13,6 +13,7 @@ CREATE TABLE chapters(
     date_fetch INTEGER NOT NULL,
     date_upload INTEGER NOT NULL,
     memo BLOB NOT NULL DEFAULT '{}',
+    chapter_hidden INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY(manga_id) REFERENCES mangas (_id)
     ON DELETE CASCADE
 );
@@ -45,18 +46,21 @@ SELECT * FROM chapters WHERE url = ?;
 insertChapter:
 INSERT INTO chapters(
     manga_id, url, name, scanlator, read, bookmark, last_page_read,
-    chapter_number, source_order, date_fetch, date_upload, memo
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    chapter_number, source_order, date_fetch, date_upload, memo, chapter_hidden
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateChapter:
 UPDATE chapters SET
     manga_id = ?, url = ?, name = ?, scanlator = ?, read = ?, bookmark = ?,
     last_page_read = ?, chapter_number = ?, source_order = ?, date_fetch = ?,
-    date_upload = ?, memo = ?
+    date_upload = ?, memo = ?, chapter_hidden = ?
 WHERE _id = ?;
 
 updateChapterProgress:
 UPDATE chapters SET read = ?, bookmark = ?, last_page_read = ? WHERE _id = ?;
+
+updateChapterHidden:
+UPDATE chapters SET chapter_hidden = ? WHERE _id = ?;
 
 updateChapterSourceOrder:
 UPDATE chapters SET source_order = ? WHERE _id = ?;

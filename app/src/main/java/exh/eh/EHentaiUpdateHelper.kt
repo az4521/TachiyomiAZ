@@ -105,6 +105,7 @@ class EHentaiUpdateHelper(context: Context) {
                                     existing.last_page_read = newLastPageRead
                                 }
                                 existing.bookmark = existing.bookmark || chapter.bookmark
+                                existing.chapter_hidden = existing.chapter_hidden || chapter.chapter_hidden
                                 curChapters
                             } else if (chapter.date_upload > 0) { // Ignore chapters using the old system
                                 new = true
@@ -115,6 +116,7 @@ class EHentaiUpdateHelper(context: Context) {
                                         name = chapter.name
                                         read = chapter.read
                                         bookmark = chapter.bookmark
+                                        chapter_hidden = chapter.chapter_hidden
 
                                         last_page_read = chapter.last_page_read
                                         if (newLastPageRead != null && last_page_read <= 0) {

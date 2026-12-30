@@ -81,6 +81,25 @@
                     tools:visibility="visible" />
 
                 <TextView
+                    android:id="@+id/hidden_text"
+                    style="@style/TextAppearance.Regular.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@color/md_grey_600"
+                    android:paddingStart="3dp"
+                    android:paddingTop="1dp"
+                    android:paddingEnd="3dp"
+                    android:paddingBottom="1dp"
+                    android:textColor="@color/md_white_1000"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toEndOf="@+id/unread_text"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="3"
+                    tools:visibility="visible" />
+
+                <TextView
                     android:id="@+id/download_text"
                     style="@style/TextAppearance.Regular.Caption"
                     android:layout_width="wrap_content"

@@ -104,7 +104,8 @@ SELECT last_insert_rowid();
 getLibraryMangas:
 SELECT M.*, COALESCE(MC.category_id, 0) AS category
 FROM (
-    SELECT mangas.*, COALESCE(C.unread, 0) AS unread, COALESCE(C.readCount, 0) AS readCount
+    SELECT mangas.*, COALESCE(C.unread, 0) AS unread, COALESCE(C.readCount, 0) AS readCount,
+        COALESCE(C.hiddenCount, 0) AS hiddenCount
     FROM mangas
     LEFT JOIN (
         -- Joined to mangas so the aggregate covers library titles only. Without it this counts
@@ -112,8 +113,9 @@ FROM (
         -- opened in the browser leaves its chapter list behind, so the scan grows with what the
         -- user has browsed rather than with what they keep.
         SELECT chapters.manga_id,
-            SUM(CASE WHEN chapters.read = 0 THEN 1 ELSE 0 END) AS unread,
-            SUM(CASE WHEN chapters.read = 1 THEN 1 ELSE 0 END) AS readCount
+            SUM(CASE WHEN chapters.read = 0 AND chapters.chapter_hidden = 0 THEN 1 ELSE 0 END) AS unread,
+            SUM(CASE WHEN chapters.read = 1 THEN 1 ELSE 0 END) AS readCount,
+            SUM(CASE WHEN chapters.chapter_hidden = 1 THEN 1 ELSE 0 END) AS hiddenCount
         FROM chapters
         JOIN mangas AS library ON library._id = chapters.manga_id AND library.favorite = 1
         GROUP BY chapters.manga_id

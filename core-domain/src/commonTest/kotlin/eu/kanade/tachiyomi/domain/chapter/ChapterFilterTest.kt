@@ -25,7 +25,8 @@ class ChapterFilterTest {
         order: Int,
         read: Boolean = false,
         bookmark: Boolean = false,
-        upload: Long = 0L
+        upload: Long = 0L,
+        hidden: Boolean = false
     ) = Chapter.create().apply {
         this.url = "/c$number"
         this.name = "Chapter $number"
@@ -34,6 +35,7 @@ class ChapterFilterTest {
         this.read = read
         this.bookmark = bookmark
         this.date_upload = upload
+        this.chapter_hidden = hidden
     }
 
     @Test
@@ -66,6 +68,14 @@ class ChapterFilterTest {
         val chapters = listOf(chapter(1f, 1, bookmark = true), chapter(2f, 0))
         val m = manga().apply { bookmarkedFilter = Manga.SHOW_BOOKMARKED }
         assertEquals(1, filterAndSortChapters(chapters, m).size)
+    }
+
+    @Test
+    fun `hidden chapters are listed only when shown`() {
+        val chapters = listOf(chapter(1f, 1, hidden = true), chapter(2f, 0))
+        val shown = manga().apply { hiddenFilter = Manga.SHOW_HIDDEN }
+        assertEquals(listOf(2f), filterAndSortChapters(chapters, manga()).map { it.chapter_number })
+        assertEquals(2, filterAndSortChapters(chapters, shown).size)
     }
 
     @Test

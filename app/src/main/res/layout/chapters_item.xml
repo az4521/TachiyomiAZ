@@ -19,7 +19,7 @@
         tools:text="Title"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/chapter_menu"
+        app:layout_constraintEnd_toStartOf="@+id/chapter_hidden"
         android:layout_marginTop="12dp" />
 
     <TextView
@@ -34,6 +34,20 @@
         app:layout_constraintEnd_toStartOf="@+id/download_text"
         app:layout_constraintStart_toStartOf="parent"
         tools:text="22/02/2016 • Scanlator • Page: 45" />
+
+    <ImageView
+        android:id="@+id/chapter_hidden"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/chapter_hidden"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/chapter_menu"
+        app:layout_constraintEnd_toStartOf="@+id/chapter_menu"
+        app:layout_constraintTop_toTopOf="@+id/chapter_menu"
+        app:srcCompat="@drawable/ic_visibility_off_24dp"
+        app:tint="?android:attr/textColorSecondary"
+        tools:visibility="visible" />
 
     <ImageButton
         android:id="@+id/chapter_menu"

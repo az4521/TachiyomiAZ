@@ -93,6 +93,8 @@ class PreferencesHelper(val context: Context) : DownloadPreferences {
 
     fun pageTransitions() = flowPrefs.getBoolean(Keys.enableTransitions, true)
 
+    fun updatesShowHidden() = flowPrefs.getBoolean(Keys.updatesShowHidden, false)
+
     fun doubleTapAnimSpeed() = flowPrefs.getInt(Keys.doubleTapAnimationSpeed, 500)
 
     fun showPageNumber() = flowPrefs.getBoolean(Keys.showPageNumber, true)
@@ -238,6 +240,8 @@ class PreferencesHelper(val context: Context) : DownloadPreferences {
 
     fun unreadBadge() = flowPrefs.getBoolean(Keys.unreadBadge, true)
 
+    fun hiddenBadge() = flowPrefs.getBoolean(Keys.hiddenBadge, false)
+
     // J2K converted from boolean to integer
     fun filterDownloaded() = flowPrefs.getInt(Keys.filterDownloaded, 0)
 
@@ -248,6 +252,8 @@ class PreferencesHelper(val context: Context) : DownloadPreferences {
     fun filterTracked() = flowPrefs.getInt(Keys.filterTracked, 0)
 
     fun filterLewd() = flowPrefs.getInt(Keys.filterLewd, 0)
+
+    fun filterHidden() = flowPrefs.getInt(Keys.filterHidden, 0)
 
     fun librarySortingMode() = flowPrefs.getInt(Keys.librarySortingMode, 0)
 

@@ -5,6 +5,7 @@ import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.PopupMenu
+import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -51,6 +52,8 @@ class ChapterHolder(
         if (chapter.bookmark) {
             binding.chapterTitle.setTextColor(adapter.bookmarkedColor)
         }
+
+        binding.chapterHidden.isVisible = chapter.chapter_hidden
 
         val descriptions = mutableListOf<CharSequence>()
 
@@ -124,6 +127,9 @@ class ChapterHolder(
         if (chapter.read) {
             popup.menu.findItem(R.id.action_mark_as_read).isVisible = false
         }
+
+        popup.menu.findItem(R.id.action_hide).isVisible = !chapter.chapter_hidden
+        popup.menu.findItem(R.id.action_unhide).isVisible = chapter.chapter_hidden
 
         // Set a listener so we are notified if a menu item is clicked
         popup.setOnMenuItemClickListener { menuItem ->

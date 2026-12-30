@@ -254,7 +254,7 @@ object BackupRestorer {
      * Writes an entry's chapters, keeping the read state that is already stored.
      *
      * Matched chapters are updated and unseen ones inserted, and the update writes only read,
-     * bookmark and last_page_read -- a restore cannot rewrite chapter metadata the source owns.
+     * bookmark, last_page_read and hidden -- a restore cannot rewrite chapter metadata the source owns.
      * Which is which is `mergeBackupChapters`, not this.
      */
     fun restoreChaptersForManga(

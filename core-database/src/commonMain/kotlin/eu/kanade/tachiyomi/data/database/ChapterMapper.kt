@@ -17,7 +17,8 @@ fun mapChapter(
     sourceOrder: Long,
     dateFetch: Long,
     dateUpload: Long,
-    memo: ByteArray
+    memo: ByteArray,
+    chapterHidden: Long
 ): Chapter =
     ChapterImpl().also {
         it.id = id
@@ -33,4 +34,5 @@ fun mapChapter(
         it.date_fetch = dateFetch
         it.date_upload = dateUpload
         it.memo = memoColumnAdapter.decode(memo)
+        it.chapter_hidden = chapterHidden == 1L
     }

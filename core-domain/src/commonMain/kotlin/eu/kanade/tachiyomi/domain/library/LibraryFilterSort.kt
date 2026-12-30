@@ -71,6 +71,7 @@ object LibraryFilterSort {
         filterCompleted: Int = FilterState.IGNORE,
         filterTracked: Int = FilterState.IGNORE,
         filterLewd: Int = FilterState.IGNORE,
+        filterHidden: Int = FilterState.IGNORE,
         filterDownloaded: Int = FilterState.IGNORE,
         downloadedOnly: Boolean = false,
         isDownloaded: (LibraryManga) -> Boolean = { false },
@@ -79,6 +80,7 @@ object LibraryFilterSort {
     ): Boolean {
         if (!FilterState.passes(filterUnread, manga.unread > 0)) return false
         if (!FilterState.passes(filterCompleted, manga.status == SManga.COMPLETED)) return false
+        if (!FilterState.passes(filterHidden, manga.hidden > 0)) return false
         // Guarded rather than folded into `passes`: both ask the database or the sources, and the
         // ignore case is the common one.
         if (filterTracked != FilterState.IGNORE && !FilterState.passes(filterTracked, hasTracks(manga))) return false

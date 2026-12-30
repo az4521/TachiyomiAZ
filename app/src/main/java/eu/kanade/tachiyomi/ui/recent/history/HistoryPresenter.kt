@@ -161,6 +161,7 @@ class HistoryPresenter : BasePresenter<HistoryController>() {
 
         val chapters =
             db.getChapters(manga)
+                .filter { !it.chapter_hidden || it.id == chapter.id }
                 .sortedWith(Comparator { c1, c2 -> sortFunction(c1, c2) })
 
         val currChapterIndex = chapters.indexOfFirst { chapter.id == it.id }

@@ -12,6 +12,9 @@ class LibraryManga : MangaImpl() {
      */
     var read: Int = 0
 
+    /** Chapters the user has hidden. */
+    var hidden: Int = 0
+
     var category: Int = 0
 
     /** Whether the user has read anything of this title. */

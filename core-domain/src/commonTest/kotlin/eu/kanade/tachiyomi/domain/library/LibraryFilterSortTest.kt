@@ -55,6 +55,17 @@ class LibraryFilterSortTest {
         assertFalse(LibraryFilterSort.matchesFilters(entry(), filterCompleted = FilterState.INCLUDE))
     }
 
+    @Test
+    fun `hidden filters on whether any chapter is hidden`() {
+        val some = entry().apply { hidden = 2 }
+        val none = entry()
+
+        assertTrue(LibraryFilterSort.matchesFilters(some, filterHidden = FilterState.INCLUDE))
+        assertFalse(LibraryFilterSort.matchesFilters(none, filterHidden = FilterState.INCLUDE))
+        assertFalse(LibraryFilterSort.matchesFilters(some, filterHidden = FilterState.EXCLUDE))
+        assertTrue(LibraryFilterSort.matchesFilters(none, filterHidden = FilterState.EXCLUDE))
+    }
+
     /** Nothing is filtered when every filter is off, which is the default library. */
     @Test
     fun `an unfiltered library keeps everything`() {

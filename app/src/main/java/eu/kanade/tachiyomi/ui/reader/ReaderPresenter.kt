@@ -137,7 +137,8 @@ class ReaderPresenter(
                                         manga.downloadedFilter == Manga.SHOW_DOWNLOADED &&
                                             !downloadManager.isChapterDownloaded(it, manga)
                                         ) ||
-                                    (manga.bookmarkedFilter == Manga.SHOW_BOOKMARKED && !it.bookmark)
+                                    (manga.bookmarkedFilter == Manga.SHOW_BOOKMARKED && !it.bookmark) ||
+                                    (manga.hiddenFilter != Manga.SHOW_HIDDEN && it.chapter_hidden)
                                 ) {
                                     return@filter false
                                 }

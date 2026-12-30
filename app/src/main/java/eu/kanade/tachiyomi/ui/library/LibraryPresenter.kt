@@ -142,6 +142,7 @@ class LibraryPresenter(
         val filterCompleted = preferences.filterCompleted().get()
         val filterTracked = preferences.filterTracked().get()
         val filterLewd = preferences.filterLewd().get()
+        val filterHidden = preferences.filterHidden().get()
 
         // Which entries survive is LibraryFilterSort in :core-domain, so this app and the iOS one
         // filter the same library the same way. What stays here is what is not portable: counting
@@ -153,6 +154,7 @@ class LibraryPresenter(
                 filterCompleted = filterCompleted,
                 filterTracked = filterTracked,
                 filterLewd = filterLewd,
+                filterHidden = filterHidden,
                 filterDownloaded = filterDownloaded,
                 downloadedOnly = filterDownloadedOnly,
                 isDownloaded = {
@@ -178,6 +180,7 @@ class LibraryPresenter(
      */
     private fun setBadges(map: LibraryMap) {
         val showDownloadBadges = preferences.downloadBadge().get()
+        val showHiddenBadges = preferences.hiddenBadge().get()
         val showUnreadBadges = preferences.unreadBadge().get()
         val startReadingButton = preferences.startReadingButton().get()
 
@@ -188,6 +191,14 @@ class LibraryPresenter(
                         downloadManager.getDownloadCount(item.manga)
                     } else {
                         // Unset download count if not enabled
+                        -1
+                    }
+
+                item.hiddenCount =
+                    if (showHiddenBadges) {
+                        item.manga.hidden
+                    } else {
+                        // Unset hidden count if not enabled
                         -1
                     }
 
@@ -343,7 +354,7 @@ class LibraryPresenter(
             launchIO {
                 val chapters =
                     db.getChapters(manga)
-                        .filter { !it.read }
+                        .filter { !it.read && !it.chapter_hidden }
 
                 downloadManager.downloadChapters(manga, chapters)
             }
@@ -547,7 +558,7 @@ class LibraryPresenter(
 
     /** Returns first unread chapter of a manga */
     fun getFirstUnread(manga: Manga): Chapter? {
-        val chapters = db.getChapters(manga)
+        val chapters = db.getChapters(manga).filterNot { it.chapter_hidden }
         return if (manga.source == EH_SOURCE_ID || manga.source == EXH_SOURCE_ID) {
             val chapter = chapters.sortedBy { it.source_order }.getOrNull(0)
             if (chapter?.read == false) chapter else null

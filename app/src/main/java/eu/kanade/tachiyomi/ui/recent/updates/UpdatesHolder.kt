@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.recent.updates
 
 import android.view.View
 import android.widget.PopupMenu
+import androidx.core.view.isVisible
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -74,6 +75,8 @@ class UpdatesHolder(private val view: View, private val adapter: UpdatesAdapter)
             binding.mangaTitle.setTextColor(unreadColor)
         }
 
+        binding.chapterHidden.isVisible = item.chapter.chapter_hidden
+
         // Set chapter status
         notifyStatus(item.status)
     }
@@ -123,6 +126,9 @@ class UpdatesHolder(private val view: View, private val adapter: UpdatesAdapter)
                 popup.menu.findItem(R.id.action_mark_as_read).isVisible = false
             }
 
+            popup.menu.findItem(R.id.action_hide).isVisible = !item.chapter.chapter_hidden
+            popup.menu.findItem(R.id.action_unhide).isVisible = item.chapter.chapter_hidden
+
             // Set a listener so we are notified if a menu item is clicked
             popup.setOnMenuItemClickListener { menuItem ->
                 with(adapter.controller) {
@@ -131,6 +137,8 @@ class UpdatesHolder(private val view: View, private val adapter: UpdatesAdapter)
                         R.id.action_delete -> deleteChapter(item)
                         R.id.action_mark_as_read -> markAsRead(listOf(item))
                         R.id.action_mark_as_unread -> markAsUnread(listOf(item))
+                        R.id.action_hide -> hideChapters(listOf(item), true)
+                        R.id.action_unhide -> hideChapters(listOf(item), false)
                     }
                 }
 

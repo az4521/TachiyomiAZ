@@ -61,6 +61,11 @@ class LibraryComfortableGridHolder(
             visibleIf { item.unreadCount > 0 }
             text = item.unreadCount.toString()
         }
+        // Update the hidden count and its visibility.
+        with(binding.hiddenText) {
+            visibleIf { item.hiddenCount > 0 }
+            text = item.hiddenCount.toString()
+        }
         // Update the download count and its visibility.
         with(binding.downloadText) {
             visibleIf { item.downloadCount > 0 }

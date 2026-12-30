@@ -45,6 +45,20 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_hide"
+        android:icon="@drawable/ic_visibility_off_24dp"
+        android:title="@string/action_hide"
+        app:iconTint="?attr/colorOnPrimary"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_unhide"
+        android:icon="@drawable/ic_visibility_24dp"
+        android:title="@string/action_unhide"
+        app:iconTint="?attr/colorOnPrimary"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_mark_previous_as_read"
         android:icon="@drawable/ic_done_prev_24dp"
         android:title="@string/action_mark_previous_as_read"

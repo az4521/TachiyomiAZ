@@ -129,10 +129,23 @@ class UpdatesController :
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_show_hidden -> {
+                val showHidden = presenter.preferences.updatesShowHidden()
+                showHidden.set(!showHidden.get())
+                activity?.invalidateOptionsMenu()
+            }
             R.id.action_update_library -> updateLibrary()
         }
 
         return super.onOptionsItemSelected(item)
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu) {
+        val showHidden = presenter.preferences.updatesShowHidden().get()
+        menu.findItem(R.id.action_show_hidden)
+            .setChecked(showHidden)
+            .setIcon(if (showHidden) R.drawable.ic_visibility_outline_24dp else R.drawable.ic_visibility_off_outline_24dp)
+            .setTitle(if (showHidden) R.string.action_hide_hidden_chapters else R.string.action_show_hidden_chapters)
     }
 
     private fun updateLibrary() {
@@ -248,6 +261,18 @@ class UpdatesController :
     }
 
     /**
+     * Hide or unhide chapters
+     * @param chapters list of selected [UpdatesItem]
+     * @param hidden whether to hide or unhide the chapters
+     */
+    fun hideChapters(
+        chapters: List<UpdatesItem>,
+        hidden: Boolean
+    ) {
+        presenter.hideChapters(chapters, hidden)
+    }
+
+    /**
      * Mark chapter as read
      * @param chapters list of chapters
      */
@@ -348,6 +373,8 @@ class UpdatesController :
             menu.findItem(R.id.action_delete).isVisible = chapters.any { it.isDownloaded }
             menu.findItem(R.id.action_mark_as_read).isVisible = chapters.any { !it.chapter.read }
             menu.findItem(R.id.action_mark_as_unread).isVisible = chapters.any { it.chapter.read }
+            menu.findItem(R.id.action_hide).isVisible = chapters.any { !it.chapter.chapter_hidden }
+            menu.findItem(R.id.action_unhide).isVisible = chapters.any { it.chapter.chapter_hidden }
         }
         return false
     }
@@ -374,6 +401,8 @@ class UpdatesController :
                     .showDialog(router)
             R.id.action_mark_as_read -> markAsRead(getSelectedChapters())
             R.id.action_mark_as_unread -> markAsUnread(getSelectedChapters())
+            R.id.action_hide -> hideChapters(getSelectedChapters(), true)
+            R.id.action_unhide -> hideChapters(getSelectedChapters(), false)
             else -> return false
         }
         return true

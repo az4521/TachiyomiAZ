@@ -14,6 +14,8 @@ import eu.kanade.tachiyomi.util.isLocal
  * Generic over [Chapter] so it works on whatever the UI layer wraps chapters in -- Android's
  * ChapterItem, or whatever iOS uses -- without this module knowing about either.
  *
+ * Hidden chapters are left out unless the manga is set to show them.
+ *
  * @param forceDownloaded treat every chapter as downloaded-only, for the global "downloaded only"
  *  mode. Separate from the manga's own filter because it comes from app preferences.
  * @param isDownloaded whether a chapter's pages are on disk. Platform work, so it is supplied.
@@ -25,7 +27,7 @@ fun <T : Chapter> filterAndSortChapters(
     isDownloaded: (T) -> Boolean = { false }
 ): List<T> =
     filterAndSortChapters(
-        chapters = chapters,
+        chapters = if (manga.hiddenFilter == Manga.SHOW_HIDDEN) chapters else chapters.filterNot { it.chapter_hidden },
         flags = manga.chapter_flags,
         isLocal = manga.isLocal(),
         forceDownloaded = forceDownloaded,

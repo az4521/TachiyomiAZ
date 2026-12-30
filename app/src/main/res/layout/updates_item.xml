@@ -29,7 +29,7 @@
         android:textAppearance="@style/TextAppearance.Regular.Body1"
         app:layout_constraintBottom_toTopOf="@+id/chapter_title"
         app:layout_constraintStart_toEndOf="@+id/manga_cover"
-        app:layout_constraintEnd_toStartOf="@+id/chapter_menu"
+        app:layout_constraintEnd_toStartOf="@+id/chapter_hidden"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed"
         tools:text="Manga title" />
@@ -60,6 +60,20 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         tools:text="Downloaded" />
+
+    <ImageView
+        android:id="@+id/chapter_hidden"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/chapter_hidden"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/chapter_menu"
+        app:layout_constraintEnd_toStartOf="@+id/chapter_menu"
+        app:layout_constraintTop_toTopOf="@+id/chapter_menu"
+        app:srcCompat="@drawable/ic_visibility_off_24dp"
+        app:tint="?android:attr/textColorSecondary"
+        tools:visibility="visible" />
 
     <ImageButton
         android:id="@+id/chapter_menu"
