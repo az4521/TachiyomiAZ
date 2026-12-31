@@ -89,7 +89,7 @@ class OrphanedDownloadManager(
                     chapterDirName = dir.name!!,
                     mangaDir = mangaDir,
                     dir = dir,
-                    size = dir.listFiles().orEmpty().sumOf { it.length() }
+                    size = provider.getDirSize(dir)
                 )
             }
     }
