@@ -374,6 +374,7 @@
     <string name="no_orphaned_downloads">No orphaned downloads found</string>
     <string name="orphaned_downloads_error">Could not look for orphaned downloads</string>
     <string name="deleting_orphaned_downloads">Deleting orphaned downloads</string>
+    <string name="orphaned_downloads_cancelling">Cancelling…</string>
     <string name="orphaned_downloads_deleted">Deleted %1$d of %2$d orphaned downloads</string>
     <string name="pref_download_new">Download new chapters</string>
     <string name="pref_download_new_categories">Categories to include in download</string>

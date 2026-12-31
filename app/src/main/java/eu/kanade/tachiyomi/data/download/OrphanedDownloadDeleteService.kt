@@ -14,7 +14,6 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.acquireWakeLock
 import eu.kanade.tachiyomi.util.system.notification
 import eu.kanade.tachiyomi.util.system.notificationManager
-import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,10 +79,7 @@ class OrphanedDownloadDeleteService : Service() {
         startId: Int
     ): Int {
         latestStartId = startId
-        if (intent?.action == ACTION_CANCEL) {
-            pending.clear()
-            cancelled = true
-        }
+        if (intent?.action == ACTION_CANCEL) cancelDeletion()
         if (job?.isActive != true) {
             job = scope.launch { deletePending() }
         }
@@ -103,6 +99,7 @@ class OrphanedDownloadDeleteService : Service() {
         while (true) {
             val downloads = pending.poll() ?: break
             cancelled = false
+            lastProgressTime = 0L
             val deleted =
                 try {
                     withContext(Dispatchers.IO) {
@@ -118,15 +115,35 @@ class OrphanedDownloadDeleteService : Service() {
                     Timber.e(e, "Could not delete the orphaned downloads")
                     0
                 }
-            toast(getString(R.string.orphaned_downloads_deleted, deleted, downloads.size))
+            showComplete(deleted, downloads.size)
         }
         // Does nothing if it was started again in the meantime.
         stopSelf(latestStartId)
     }
 
     /**
+     * Stops after the download being deleted now, which can take a moment, so say so already.
+     */
+    @Synchronized
+    private fun cancelDeletion() {
+        pending.clear()
+        cancelled = true
+        val notification =
+            notification(Notifications.CHANNEL_DOWNLOADER_PROGRESS) {
+                setContentTitle(getString(R.string.deleting_orphaned_downloads))
+                setContentText(getString(R.string.orphaned_downloads_cancelling))
+                setSmallIcon(R.drawable.ic_delete_24dp)
+                setProgress(0, 0, true)
+                setOngoing(true)
+                setOnlyAlertOnce(true)
+            }
+        notificationManager.notify(Notifications.ID_DELETE_ORPHANED_DOWNLOADS, notification)
+    }
+
+    /**
      * Updates the notification, but not so often that the system starts to ignore it.
      */
+    @Synchronized
     private fun showProgress(
         done: Int,
         total: Int
@@ -135,6 +152,25 @@ class OrphanedDownloadDeleteService : Service() {
         if (cancelled || now - lastProgressTime < PROGRESS_INTERVAL_MS) return
         lastProgressTime = now
         notificationManager.notify(Notifications.ID_DELETE_ORPHANED_DOWNLOADS, progressNotification(done, total))
+    }
+
+    /**
+     * Shows how many were deleted. Every deletion gets a notification of its own, which stays until
+     * it's dismissed.
+     */
+    private fun showComplete(
+        deleted: Int,
+        total: Int
+    ) {
+        val notification =
+            notification(Notifications.CHANNEL_DOWNLOADER_COMPLETE) {
+                setContentTitle(getString(R.string.orphaned_downloads_deleted, deleted, total))
+                setSmallIcon(R.drawable.ic_delete_24dp)
+                setShowWhen(true)
+            }
+        // The tag keeps it from replacing the one of an earlier deletion.
+        val tag = System.currentTimeMillis().toString()
+        notificationManager.notify(tag, Notifications.ID_DELETE_ORPHANED_DOWNLOADS_COMPLETE, notification)
     }
 
     /**
