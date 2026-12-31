@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import eu.kanade.tachiyomi.data.database.DbProvider
+import eu.kanade.tachiyomi.data.database.GetMangaTitles
 import eu.kanade.tachiyomi.data.database.mapLibraryManga
 import eu.kanade.tachiyomi.data.database.mapManga
 import eu.kanade.tachiyomi.data.database.memoColumnAdapter
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface MangaQueries : DbProvider {
     fun getMangas(): List<Manga> = sqlDatabase.mangasQueries.getMangas(::mapManga).executeAsList()
+
+    /** The id, source and title of every manga, without the cost of loading whole rows. */
+    fun getMangaTitles(): List<GetMangaTitles> = sqlDatabase.mangasQueries.getMangaTitles().executeAsList()
 
     fun getLibraryMangas(): List<LibraryManga> =
         sqlDatabase.mangasQueries.getLibraryMangas(::mapLibraryManga).executeAsList()

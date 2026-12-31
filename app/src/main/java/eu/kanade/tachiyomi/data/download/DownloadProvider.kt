@@ -215,13 +215,22 @@ class DownloadProvider(private val context: Context) {
      * @param manga the manga to query.
      */
     fun getMangaDirName(manga: Manga, disallowNonAscii: Boolean = preferences.disallowNonAsciiFilenames().get()): String {
-        return DiskUtil.buildValidFilename(manga.title, disallowNonAscii = disallowNonAscii)
+        return getMangaDirName(manga.title, disallowNonAscii)
     }
 
-    fun getValidMangaDirNames(manga: Manga): List<String> {
+    /**
+     * Returns the download directory name for a manga with this title.
+     */
+    private fun getMangaDirName(title: String, disallowNonAscii: Boolean): String {
+        return DiskUtil.buildValidFilename(title, disallowNonAscii = disallowNonAscii)
+    }
+
+    fun getValidMangaDirNames(manga: Manga): List<String> = getValidMangaDirNames(manga.title)
+
+    fun getValidMangaDirNames(title: String): List<String> {
         return listOf(
-            getMangaDirName(manga, true),
-            getMangaDirName(manga, false)
+            getMangaDirName(title, true),
+            getMangaDirName(title, false)
         )
     }
 

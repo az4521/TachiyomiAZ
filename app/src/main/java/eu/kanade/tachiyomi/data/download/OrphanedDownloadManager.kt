@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.download
 
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.database.DatabaseHelper
+import eu.kanade.tachiyomi.data.database.GetMangaTitles
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.model.DownloadQueue
 import eu.kanade.tachiyomi.data.download.model.OrphanedDownload
@@ -166,12 +167,32 @@ class OrphanedDownloadManager(
                 .groupBy({ it.first }, { it.second })
                 .mapValues { it.value.toSet() }
 
-        private val mangasByDirName: Map<String, List<Manga>> =
-            db.getMangas()
-                .flatMap { manga ->
-                    provider.getValidMangaDirNames(manga).map(::normalize).distinct().map { it to manga }
+        /**
+         * Every manga by the id of its source, or by null for all those from missing sources.
+         */
+        private val mangasBySource: Map<Long?, List<GetMangaTitles>> =
+            db.getMangaTitles().groupBy { manga -> manga.source.takeIf { sourceManager.get(it) != null } }
+
+        /**
+         * The ids of the manga of each source by folder name. Filled in as sources are looked in,
+         * since building the names of every manga is slow.
+         */
+        private val mangaIdsBySource = HashMap<Long?, Map<String, List<Long>>>()
+
+        private fun mangaIds(
+            sourceId: Long?,
+            mangaDirName: String
+        ): List<Long> {
+            val idsByDirName =
+                mangaIdsBySource.getOrPut(sourceId) {
+                    mangasBySource[sourceId].orEmpty()
+                        .flatMap { manga ->
+                            provider.getValidMangaDirNames(manga.title).map(::normalize).distinct().map { it to manga._id }
+                        }
+                        .groupBy({ it.first }, { it.second })
                 }
-                .groupBy({ it.first }, { it.second })
+            return idsByDirName[normalize(mangaDirName)].orEmpty()
+        }
 
         fun isInstalled(sourceDirName: String): Boolean = normalize(sourceDirName) in sourceIdsByDirName
 
@@ -189,8 +210,9 @@ class OrphanedDownloadManager(
             val names = queuedChapterDirNames(mangaDirName).toHashSet()
             val sourceIds = sourceIdsByDirName[normalize(sourceDirName)] ?: return names
 
-            mangasByDirName[normalize(mangaDirName)].orEmpty()
-                .filter { it.source in sourceIds || sourceManager.get(it.source) == null }
+            // Null stands for the missing sources.
+            (sourceIds + null).flatMap { mangaIds(it, mangaDirName) }
+                .mapNotNull { db.getManga(it) }
                 .forEach { manga ->
                     // The chapters were never fetched, and may match once they are.
                     val chapters = db.getChapters(manga).ifEmpty { return null }
