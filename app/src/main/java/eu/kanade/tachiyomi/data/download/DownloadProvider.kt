@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.download
 
+import android.content.ContentResolver
 import android.content.Context
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.R
@@ -14,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
 
 /**
@@ -66,6 +69,34 @@ class DownloadProvider(private val context: Context) {
      * Returns everything in the root directory for downloads, which is a directory for each source.
      */
     fun listSourceDirs(): List<UniFile> = downloadsDir.listFiles().orEmpty().toList()
+
+    /**
+     * Returns the total size of the files directly inside [dir], in bytes.
+     *
+     * With SAF, [UniFile.length] queries each file on its own, which is slow for a folder full of
+     * pages. This asks for every size in a single query instead, and only reads them one by one if
+     * that fails.
+     */
+    fun getDirSize(dir: UniFile): Long {
+        val uri = dir.uri
+        if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+            try {
+                val childrenUri =
+                    DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(uri))
+                val columns = arrayOf(DocumentsContract.Document.COLUMN_SIZE)
+                context.contentResolver.query(childrenUri, columns, null, null, null)?.use { cursor ->
+                    var size = 0L
+                    while (cursor.moveToNext()) {
+                        size += cursor.getLong(0)
+                    }
+                    return size
+                }
+            } catch (e: Exception) {
+                Timber.w(e, "Could not read the sizes in %s at once", dir.name)
+            }
+        }
+        return dir.listFiles().orEmpty().sumOf { it.length() }
+    }
 
     /**
      * Returns the download directory for a source if it exists.
@@ -184,13 +215,22 @@ class DownloadProvider(private val context: Context) {
      * @param manga the manga to query.
      */
     fun getMangaDirName(manga: Manga, disallowNonAscii: Boolean = preferences.disallowNonAsciiFilenames().get()): String {
-        return DiskUtil.buildValidFilename(manga.title, disallowNonAscii = disallowNonAscii)
+        return getMangaDirName(manga.title, disallowNonAscii)
     }
 
-    fun getValidMangaDirNames(manga: Manga): List<String> {
+    /**
+     * Returns the download directory name for a manga with this title.
+     */
+    private fun getMangaDirName(title: String, disallowNonAscii: Boolean): String {
+        return DiskUtil.buildValidFilename(title, disallowNonAscii = disallowNonAscii)
+    }
+
+    fun getValidMangaDirNames(manga: Manga): List<String> = getValidMangaDirNames(manga.title)
+
+    fun getValidMangaDirNames(title: String): List<String> {
         return listOf(
-            getMangaDirName(manga, true),
-            getMangaDirName(manga, false)
+            getMangaDirName(title, true),
+            getMangaDirName(title, false)
         )
     }
 

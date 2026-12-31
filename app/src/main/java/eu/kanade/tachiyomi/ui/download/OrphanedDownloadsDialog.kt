@@ -14,10 +14,12 @@ import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.WhichButton
 import com.afollestad.materialdialogs.actions.setActionButtonEnabled
 import com.afollestad.materialdialogs.customview.customView
+import com.bluelinelabs.conductor.Controller
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.DatabaseHelper
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.OrphanedDownloadDeleteService
 import eu.kanade.tachiyomi.data.download.model.OrphanedDownload
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.OrphanedDownloadsDialogBinding
@@ -42,9 +44,14 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
 
     private var orphans = emptyList<OrphanedDownload>()
 
-    constructor(mangas: List<Manga>) : this(
+    /**
+     * @param target told when the deletion starts, if it's a [Listener].
+     */
+    constructor(mangas: List<Manga>, target: Controller? = null) : this(
         Bundle().apply { putLongArray(MANGA_IDS_KEY, mangas.mapNotNull { it.id }.toLongArray()) }
-    )
+    ) {
+        targetController = target
+    }
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
         val binding = OrphanedDownloadsDialogBinding.inflate(LayoutInflater.from(activity!!))
@@ -52,15 +59,26 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
             MaterialDialog(activity!!)
                 .title(R.string.delete_orphaned_downloads)
                 .customView(view = binding.root, horizontalPadding = true)
-                .positiveButton(R.string.action_delete) { downloadManager.deleteOrphanedDownloads(orphans) }
+                .positiveButton(R.string.action_delete) {
+                    OrphanedDownloadDeleteService.start(it.context, orphans)
+                    (targetController as? Listener)?.onDeleteOrphanedDownloads()
+                }
                 .negativeButton(android.R.string.cancel)
         dialog.setActionButtonEnabled(WhichButton.POSITIVE, false)
+
+        // Posted, so that the scan doesn't wait for the screen.
+        val showProgress = { done: Int, total: Int ->
+            val percent = done * 100 / total
+            val text = dialog.context.getString(R.string.orphaned_downloads_checking, percent, done, total)
+            binding.status.post { binding.status.text = text }
+            Unit
+        }
 
         scanJob =
             launchUI {
                 val message =
                     try {
-                        orphans = withIOContext { findOrphans() }
+                        orphans = withIOContext { findOrphans(showProgress) }
                         if (orphans.isEmpty()) {
                             dialog.context.getString(R.string.no_orphaned_downloads)
                         } else {
@@ -79,6 +97,7 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
                     }
 
                 binding.progress.isVisible = false
+                binding.status.isVisible = false
                 binding.summary.text = message
                 binding.summary.isVisible = true
                 if (orphans.isNotEmpty()) {
@@ -97,15 +116,23 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
         super.onDestroyView(view)
     }
 
-    private suspend fun findOrphans(): List<OrphanedDownload> {
+    private suspend fun findOrphans(onProgress: (done: Int, total: Int) -> Unit): List<OrphanedDownload> {
         val mangaIds = args.getLongArray(MANGA_IDS_KEY)
         return if (mangaIds != null) {
-            downloadManager.findOrphanedDownloads(mangaIds.toList().mapNotNull { db.getManga(it) })
+            downloadManager.findOrphanedDownloads(
+                mangaIds.toList().mapNotNull { db.getManga(it) },
+                onProgress = onProgress
+            )
         } else {
             downloadManager.findOrphanedDownloads(
-                includeMissingSources = preferences.treatMissingSourcesAsOrphaned().get()
+                includeMissingSources = preferences.treatMissingSourcesAsOrphaned().get(),
+                onProgress = onProgress
             )
         }
+    }
+
+    interface Listener {
+        fun onDeleteOrphanedDownloads()
     }
 
     private class Adapter(private val orphans: List<OrphanedDownload>) : RecyclerView.Adapter<Holder>() {

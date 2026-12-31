@@ -219,6 +219,9 @@
             android:name=".data.download.DownloadService"
             android:exported="false" />
         <service
+            android:name=".data.download.OrphanedDownloadDeleteService"
+            android:exported="false" />
+        <service
             android:name=".data.updater.UpdaterService"
             android:exported="false" />
         <service

@@ -365,12 +365,16 @@
     <string name="delete_orphaned_downloads_summary">Find downloads that no longer match any chapter</string>
     <string name="pref_treat_missing_sources_as_orphaned">Treat missing sources as orphaned</string>
     <string name="pref_treat_missing_sources_as_orphaned_summary">Include everything downloaded from sources that aren\'t installed</string>
+    <string name="orphaned_downloads_reading_database">Reading database…</string>
+    <string name="orphaned_downloads_checking">Checking %1$d%% - %2$d/%3$d Complete</string>
     <plurals name="orphaned_downloads_summary">
         <item quantity="one">%1$d download (%2$s) will be deleted. It may no longer be available from the source.</item>
         <item quantity="other">%1$d downloads (%2$s) will be deleted. They may no longer be available from the source.</item>
     </plurals>
     <string name="no_orphaned_downloads">No orphaned downloads found</string>
     <string name="orphaned_downloads_error">Could not look for orphaned downloads</string>
+    <string name="deleting_orphaned_downloads">Deleting orphaned downloads</string>
+    <string name="orphaned_downloads_cancelling">Cancelling…</string>
     <string name="orphaned_downloads_deleted">Deleted %1$d of %2$d orphaned downloads</string>
     <string name="pref_download_new">Download new chapters</string>
     <string name="pref_download_new_categories">Categories to include in download</string>
