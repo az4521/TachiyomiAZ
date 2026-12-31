@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.download
 
 import android.content.Context
 import com.hippo.unifile.UniFile
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -14,8 +13,6 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.launchIO
-import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -372,18 +369,18 @@ class DownloadManager(private val context: Context) {
     ): List<OrphanedDownload> = orphanedDownloadManager.find(mangas, includeMissingSources, onProgress)
 
     /**
-     * Deletes orphaned downloads in the background, and shows a toast when done.
+     * Deletes orphaned downloads. This can take minutes, so use [OrphanedDownloadDeleteService].
      *
      * @param downloads the downloads to delete, from [findOrphanedDownloads].
+     * @param onProgress called after each download, with how many are done.
+     * @param isCancelled checked before each download, to stop early.
+     * @return the amount of downloads deleted.
      */
-    fun deleteOrphanedDownloads(downloads: List<OrphanedDownload>) {
-        launchIO {
-            val deleted = orphanedDownloadManager.delete(downloads)
-            withUIContext {
-                context.toast(context.getString(R.string.orphaned_downloads_deleted, deleted, downloads.size))
-            }
-        }
-    }
+    fun deleteOrphanedDownloads(
+        downloads: List<OrphanedDownload>,
+        onProgress: (done: Int) -> Unit,
+        isCancelled: () -> Boolean
+    ): Int = orphanedDownloadManager.delete(downloads, onProgress, isCancelled)
 
     /**
      * Adds a list of chapters to be deleted later.

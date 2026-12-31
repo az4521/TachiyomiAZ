@@ -79,6 +79,7 @@ class LibraryController(
     ChangeMangaCoverDialog.Listener,
     ChangeMangaCategoriesDialog.Listener,
     DeleteLibraryMangasDialog.Listener,
+    OrphanedDownloadsDialog.Listener,
     LibraryCategoryAdapter.LibraryListener {
     /**
      * Position of the active category.
@@ -542,7 +543,7 @@ class LibraryController(
             R.id.action_mark_as_read -> markReadStatus(true)
             R.id.action_mark_as_unread -> markReadStatus(false)
             R.id.action_delete -> showDeleteMangaDialog()
-            R.id.action_delete_orphans -> OrphanedDownloadsDialog(selectedMangas.toList()).showDialog(router)
+            R.id.action_delete_orphans -> OrphanedDownloadsDialog(selectedMangas.toList(), this).showDialog(router)
             R.id.action_select_all -> selectAllCategoryManga()
             R.id.action_select_inverse -> selectInverseCategoryManga()
             R.id.action_migrate -> {
@@ -694,6 +695,10 @@ class LibraryController(
         deleteChapters: Boolean
     ) {
         presenter.removeMangaFromLibrary(mangas, deleteChapters)
+        destroyActionModeIfNeeded()
+    }
+
+    override fun onDeleteOrphanedDownloads() {
         destroyActionModeIfNeeded()
     }
 

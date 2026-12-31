@@ -14,10 +14,12 @@ import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.WhichButton
 import com.afollestad.materialdialogs.actions.setActionButtonEnabled
 import com.afollestad.materialdialogs.customview.customView
+import com.bluelinelabs.conductor.Controller
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.DatabaseHelper
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.OrphanedDownloadDeleteService
 import eu.kanade.tachiyomi.data.download.model.OrphanedDownload
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.OrphanedDownloadsDialogBinding
@@ -42,9 +44,14 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
 
     private var orphans = emptyList<OrphanedDownload>()
 
-    constructor(mangas: List<Manga>) : this(
+    /**
+     * @param target told when the deletion starts, if it's a [Listener].
+     */
+    constructor(mangas: List<Manga>, target: Controller? = null) : this(
         Bundle().apply { putLongArray(MANGA_IDS_KEY, mangas.mapNotNull { it.id }.toLongArray()) }
-    )
+    ) {
+        targetController = target
+    }
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
         val binding = OrphanedDownloadsDialogBinding.inflate(LayoutInflater.from(activity!!))
@@ -52,7 +59,10 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
             MaterialDialog(activity!!)
                 .title(R.string.delete_orphaned_downloads)
                 .customView(view = binding.root, horizontalPadding = true)
-                .positiveButton(R.string.action_delete) { downloadManager.deleteOrphanedDownloads(orphans) }
+                .positiveButton(R.string.action_delete) {
+                    OrphanedDownloadDeleteService.start(it.context, orphans)
+                    (targetController as? Listener)?.onDeleteOrphanedDownloads()
+                }
                 .negativeButton(android.R.string.cancel)
         dialog.setActionButtonEnabled(WhichButton.POSITIVE, false)
 
@@ -119,6 +129,10 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
                 onProgress = onProgress
             )
         }
+    }
+
+    interface Listener {
+        fun onDeleteOrphanedDownloads()
     }
 
     private class Adapter(private val orphans: List<OrphanedDownload>) : RecyclerView.Adapter<Holder>() {

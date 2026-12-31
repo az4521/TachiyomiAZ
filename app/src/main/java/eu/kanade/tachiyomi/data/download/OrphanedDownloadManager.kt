@@ -115,12 +115,20 @@ class OrphanedDownloadManager(
      * Deletes [downloads], leaving out any that a chapter was added or queued for since they were
      * found. Also deletes the manga folders left empty by it.
      *
+     * @param onProgress called after each download, with how many are done.
+     * @param isCancelled checked before each download, to stop early.
      * @return the amount of downloads deleted.
      */
-    fun delete(downloads: List<OrphanedDownload>): Int {
+    fun delete(
+        downloads: List<OrphanedDownload>,
+        onProgress: (done: Int) -> Unit = {},
+        isCancelled: () -> Boolean = { false }
+    ): Int {
         val known = KnownDownloads()
+        var doneCount = 0
         var deletedCount = 0
         downloads.groupBy { it.sourceDirName to it.mangaDirName }.forEach { (dirNames, mangaDownloads) ->
+            if (isCancelled()) return deletedCount
             val (sourceDirName, mangaDirName) = dirNames
             try {
                 val knownNames = known.chapterDirNames(sourceDirName, mangaDirName) ?: return@forEach
@@ -130,7 +138,12 @@ class OrphanedDownloadManager(
                         knownNames,
                         Downloader.TMP_DIR_SUFFIX
                     ).toSet()
-                val deleted = mangaDownloads.filter { it.chapterDirName in orphanedNames && it.dir.delete() }
+                val deleted =
+                    mangaDownloads.filter {
+                        val isDeleted = !isCancelled() && it.chapterDirName in orphanedNames && it.dir.delete()
+                        onProgress(++doneCount)
+                        isDeleted
+                    }
                 deletedCount += deleted.size
                 cache.removeChapterDirs(sourceDirName, mangaDirName, deleted.map { it.chapterDirName })
 
