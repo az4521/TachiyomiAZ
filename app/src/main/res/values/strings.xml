@@ -359,6 +359,19 @@
     <string name="third_to_last">Third to last chapter</string>
     <string name="fourth_to_last">Fourth to last chapter</string>
     <string name="fifth_to_last">Fifth to last chapter</string>
+    <string name="pref_orphaned_downloads">Orphaned downloads</string>
+    <string name="action_delete_orphans">Delete orphans</string>
+    <string name="delete_orphaned_downloads">Delete orphaned downloads</string>
+    <string name="delete_orphaned_downloads_summary">Find downloads that no longer match any chapter</string>
+    <string name="pref_treat_missing_sources_as_orphaned">Treat missing sources as orphaned</string>
+    <string name="pref_treat_missing_sources_as_orphaned_summary">Include everything downloaded from sources that aren\'t installed</string>
+    <plurals name="orphaned_downloads_summary">
+        <item quantity="one">%1$d download (%2$s) will be deleted. It may no longer be available from the source.</item>
+        <item quantity="other">%1$d downloads (%2$s) will be deleted. They may no longer be available from the source.</item>
+    </plurals>
+    <string name="no_orphaned_downloads">No orphaned downloads found</string>
+    <string name="orphaned_downloads_error">Could not look for orphaned downloads</string>
+    <string name="orphaned_downloads_deleted">Deleted %1$d of %2$d orphaned downloads</string>
     <string name="pref_download_new">Download new chapters</string>
     <string name="pref_download_new_categories">Categories to include in download</string>
 

@@ -66,4 +66,9 @@
         app:iconTint="?attr/colorOnPrimary"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_delete_orphans"
+        android:title="@string/action_delete_orphans"
+        app:showAsAction="never" />
+
 </menu>

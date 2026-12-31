@@ -269,6 +269,28 @@ class DownloadCache(
     }
 
     /**
+     * Removes chapter folders that have been deleted from this cache, for when there is no chapter
+     * to remove them by.
+     *
+     * @param sourceDirName the name of the source's directory.
+     * @param mangaDirName the name of the manga's directory.
+     * @param chapterDirNames the names of the deleted directories.
+     */
+    @Synchronized
+    fun removeChapterDirs(
+        sourceDirName: String,
+        mangaDirName: String,
+        chapterDirNames: List<String>
+    ) {
+        rootDir.files.forEach { (sourceId, sourceDir) ->
+            val source = sourceManager.get(sourceId) ?: return@forEach
+            if (sourceDirName in provider.getValidSourceDirNames(source)) {
+                sourceDir.files[mangaDirName]?.let { it.files -= chapterDirNames.toSet() }
+            }
+        }
+    }
+
+    /**
      * Removes a manga that has been deleted from this cache.
      *
      * @param manga the manga to remove.

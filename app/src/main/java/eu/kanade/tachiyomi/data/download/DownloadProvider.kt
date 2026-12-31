@@ -63,6 +63,11 @@ class DownloadProvider(private val context: Context) {
     }
 
     /**
+     * Returns everything in the root directory for downloads, which is a directory for each source.
+     */
+    fun listSourceDirs(): List<UniFile> = downloadsDir.listFiles().orEmpty().toList()
+
+    /**
      * Returns the download directory for a source if it exists.
      *
      * @param source the source to query.

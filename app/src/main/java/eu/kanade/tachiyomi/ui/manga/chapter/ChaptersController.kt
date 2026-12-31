@@ -28,7 +28,9 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.ChaptersControllerBinding
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.online.AnimeSource
+import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.controller.NucleusController
+import eu.kanade.tachiyomi.ui.download.OrphanedDownloadsDialog
 import eu.kanade.tachiyomi.ui.manga.MangaController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.video.VideoActivity
@@ -217,6 +219,9 @@ class ChaptersController :
             menuFilterRead.isEnabled = false
         }
 
+        // Only installed sources have downloads that can be matched to chapters.
+        menu.findItem(R.id.action_delete_orphans).isVisible = sourceManager.get(presenter.manga.source) is HttpSource
+
         // Display mode submenu
         if (presenter.manga.displayMode == Manga.DISPLAY_NAME) {
             menu.findItem(R.id.display_title).isChecked = true
@@ -293,6 +298,8 @@ class ChaptersController :
                 activity?.invalidateOptionsMenu()
             }
             R.id.action_sort -> presenter.revertSortOrder()
+            R.id.action_delete_orphans ->
+                OrphanedDownloadsDialog(listOf(presenter.manga)).showDialog(router)
         }
         return super.onOptionsItemSelected(item)
     }

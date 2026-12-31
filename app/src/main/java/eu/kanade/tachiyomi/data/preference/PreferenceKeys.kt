@@ -295,5 +295,7 @@ object PreferenceKeys {
 
     const val disallowNonAsciiFilenames = "disallow_non_ascii_filenames"
 
+    const val treatMissingSourcesAsOrphaned = "treat_missing_sources_as_orphaned"
+
     const val updatesShowHidden = "updates_show_hidden"
 }

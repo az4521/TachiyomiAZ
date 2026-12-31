@@ -2,16 +2,20 @@ package eu.kanade.tachiyomi.data.download
 
 import android.content.Context
 import com.hippo.unifile.UniFile
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Manga
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.download.model.DownloadQueue
+import eu.kanade.tachiyomi.data.download.model.OrphanedDownload
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import uy.kohesive.injekt.injectLazy
@@ -43,6 +47,11 @@ class DownloadManager(private val context: Context) {
      * Downloader whose only task is to download chapters.
      */
     private val downloader = Downloader(context, provider, cache, sourceManager)
+
+    /**
+     * Finds and deletes the downloads that no longer match any chapter.
+     */
+    private val orphanedDownloadManager = OrphanedDownloadManager(provider, cache, sourceManager, downloader.queue)
 
     /**
      * Queue to delay the deletion of a list of chapters until triggered.
@@ -346,6 +355,31 @@ class DownloadManager(private val context: Context) {
         // One folder for each filename setting the manga was downloaded under.
         provider.findMangaDirs(manga, source).forEach { it.delete() }
         cache.removeManga(manga)
+    }
+
+    /**
+     * Returns the downloads that no longer match any chapter. This must not run on the main thread.
+     *
+     * @param mangas the manga whose downloads to check, or null for every download.
+     * @param includeMissingSources whether to include every download of sources not installed.
+     */
+    suspend fun findOrphanedDownloads(
+        mangas: List<Manga>? = null,
+        includeMissingSources: Boolean = false
+    ): List<OrphanedDownload> = orphanedDownloadManager.find(mangas, includeMissingSources)
+
+    /**
+     * Deletes orphaned downloads in the background, and shows a toast when done.
+     *
+     * @param downloads the downloads to delete, from [findOrphanedDownloads].
+     */
+    fun deleteOrphanedDownloads(downloads: List<OrphanedDownload>) {
+        launchIO {
+            val deleted = orphanedDownloadManager.delete(downloads)
+            withUIContext {
+                context.toast(context.getString(R.string.orphaned_downloads_deleted, deleted, downloads.size))
+            }
+        }
     }
 
     /**

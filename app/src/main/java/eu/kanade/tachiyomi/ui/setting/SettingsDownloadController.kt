@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.preference.asImmediateFlow
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
+import eu.kanade.tachiyomi.ui.download.OrphanedDownloadsDialog
 import eu.kanade.tachiyomi.util.preference.defaultValue
 import eu.kanade.tachiyomi.util.preference.entriesRes
 import eu.kanade.tachiyomi.util.preference.intListPreference
@@ -92,6 +93,23 @@ class SettingsDownloadController : SettingsController() {
                     entryValues = arrayOf("-1", "0", "1", "2", "3", "4")
                     defaultValue = "-1"
                     summary = "%s"
+                }
+            }
+
+            preferenceCategory {
+                titleRes = R.string.pref_orphaned_downloads
+
+                preference {
+                    key = "delete_orphaned_downloads"
+                    titleRes = R.string.delete_orphaned_downloads
+                    summaryRes = R.string.delete_orphaned_downloads_summary
+                    onClick { OrphanedDownloadsDialog().showDialog(router) }
+                }
+                switchPreference {
+                    key = Keys.treatMissingSourcesAsOrphaned
+                    titleRes = R.string.pref_treat_missing_sources_as_orphaned
+                    summaryRes = R.string.pref_treat_missing_sources_as_orphaned_summary
+                    defaultValue = false
                 }
             }
 

@@ -560,4 +560,6 @@ class PreferencesHelper(val context: Context) : DownloadPreferences {
     fun extensionRepos() = flowPrefs.getStringSet(Keys.extensionRepos, emptySet())
 
     fun disallowNonAsciiFilenames() = flowPrefs.getBoolean(Keys.disallowNonAsciiFilenames, false)
+
+    fun treatMissingSourcesAsOrphaned() = flowPrefs.getBoolean(Keys.treatMissingSourcesAsOrphaned, false)
 }
