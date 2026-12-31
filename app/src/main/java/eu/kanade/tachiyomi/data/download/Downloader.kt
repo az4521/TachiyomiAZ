@@ -404,12 +404,20 @@ class Downloader(
                             // Taking a page that is already waiting needs to check and make sure
                             // user didn't cancel active download.
                             ensureActive()
+                            // Stop early if the chapter was removed from the queue.
+                            if (download !in queue) break
                             getOrDownloadImage(page, download, tmpDir)
                             // Do when page is downloaded.
                             withUIContext { notifier.onProgressChange(download) }
                         }
                     }
                 }
+            }
+
+            // Chapter removed from queue middownload, so don't keep what was downloaded.
+            if (download !in queue) {
+                tmpDir.delete()
+                return download
             }
 
             // Do after download completes
