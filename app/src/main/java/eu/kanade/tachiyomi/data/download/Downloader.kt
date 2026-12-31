@@ -427,6 +427,11 @@ class Downloader(
         } catch (error: Throwable) {
             // Cancelling deletes the folder, so a page still in progress can fail. Don't report it.
             currentCoroutineContext().ensureActive()
+            // The same goes for a chapter that was removed from the queue.
+            if (download !in queue) {
+                tmpDir.delete()
+                return download
+            }
             // If the page list threw, it will resume here
             download.status = Download.ERROR
             notifier.onError(error.message, download.chapter.name)
