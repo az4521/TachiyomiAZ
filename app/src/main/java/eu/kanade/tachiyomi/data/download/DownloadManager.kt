@@ -362,11 +362,14 @@ class DownloadManager(private val context: Context) {
      *
      * @param mangas the manga whose downloads to check, or null for every download.
      * @param includeMissingSources whether to include every download of sources not installed.
+     * @param onProgress called before each manga folder is checked, with how many are done out of
+     * the total.
      */
     suspend fun findOrphanedDownloads(
         mangas: List<Manga>? = null,
-        includeMissingSources: Boolean = false
-    ): List<OrphanedDownload> = orphanedDownloadManager.find(mangas, includeMissingSources)
+        includeMissingSources: Boolean = false,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+    ): List<OrphanedDownload> = orphanedDownloadManager.find(mangas, includeMissingSources, onProgress)
 
     /**
      * Deletes orphaned downloads in the background, and shows a toast when done.

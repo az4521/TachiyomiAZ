@@ -36,36 +36,52 @@ class OrphanedDownloadManager(
      * @param mangas the manga whose folders to look in, or null for the whole downloads folder.
      * @param includeMissingSources whether everything downloaded from a source that isn't installed
      * is orphaned. Those folders are skipped otherwise.
+     * @param onProgress called before each manga folder is checked, with how many are done out of
+     * the total. The total is the amount of [mangas] if given, and those without a folder of their
+     * own count as done.
      */
     suspend fun find(
         mangas: List<Manga>?,
-        includeMissingSources: Boolean
+        includeMissingSources: Boolean,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): List<OrphanedDownload> {
         val known = KnownDownloads()
         val wantedMangaDirs = mangas?.let(::mangaDirNamesBySource)
 
-        return provider.listSourceDirs().flatMap { sourceDir ->
-            val sourceDirName = sourceDir.name ?: return@flatMap emptyList()
-            val wanted =
-                if (wantedMangaDirs != null) {
-                    wantedMangaDirs[normalize(sourceDirName)] ?: return@flatMap emptyList()
-                } else {
-                    null
-                }
-            if (!known.isInstalled(sourceDirName) &&
-                !(includeMissingSources && OrphanedDownloads.isSourceDirName(sourceDirName))
-            ) {
-                return@flatMap emptyList()
-            }
-
-            sourceDir.listFiles().orEmpty().flatMap mangas@{ mangaDir ->
+        // Every folder to check by the name of its source's folder, listed first to know how many.
+        val mangaDirs =
+            provider.listSourceDirs().flatMap { sourceDir ->
                 currentCoroutineContext().ensureActive()
-                val mangaDirName = mangaDir.name ?: return@mangas emptyList()
-                if (mangaDirName.startsWith(".")) return@mangas emptyList()
-                if (wanted != null && normalize(mangaDirName) !in wanted) return@mangas emptyList()
+                val sourceDirName = sourceDir.name ?: return@flatMap emptyList()
+                val wanted =
+                    if (wantedMangaDirs != null) {
+                        wantedMangaDirs[normalize(sourceDirName)] ?: return@flatMap emptyList()
+                    } else {
+                        null
+                    }
+                if (!known.isInstalled(sourceDirName) &&
+                    !(includeMissingSources && OrphanedDownloads.isSourceDirName(sourceDirName))
+                ) {
+                    return@flatMap emptyList()
+                }
 
-                findIn(mangaDir, sourceDirName, mangaDirName, known)
+                sourceDir.listFiles().orEmpty()
+                    .filter { mangaDir ->
+                        val mangaDirName = mangaDir.name
+                        mangaDirName != null &&
+                            !mangaDirName.startsWith(".") &&
+                            (wanted == null || normalize(mangaDirName) in wanted)
+                    }
+                    .map { sourceDirName to it }
             }
+
+        // A manga can have a folder for each filename setting, so there may be more folders than manga.
+        val total = maxOf(mangas?.size ?: 0, mangaDirs.size)
+        val alreadyDone = total - mangaDirs.size
+        return mangaDirs.flatMapIndexed { index, (sourceDirName, mangaDir) ->
+            currentCoroutineContext().ensureActive()
+            onProgress(alreadyDone + index, total)
+            findIn(mangaDir, sourceDirName, mangaDir.name!!, known)
         }
     }
 

@@ -56,11 +56,19 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
                 .negativeButton(android.R.string.cancel)
         dialog.setActionButtonEnabled(WhichButton.POSITIVE, false)
 
+        // Posted, so that the scan doesn't wait for the screen.
+        val showProgress = { done: Int, total: Int ->
+            val percent = done * 100 / total
+            val text = dialog.context.getString(R.string.orphaned_downloads_checking, percent, done, total)
+            binding.status.post { binding.status.text = text }
+            Unit
+        }
+
         scanJob =
             launchUI {
                 val message =
                     try {
-                        orphans = withIOContext { findOrphans() }
+                        orphans = withIOContext { findOrphans(showProgress) }
                         if (orphans.isEmpty()) {
                             dialog.context.getString(R.string.no_orphaned_downloads)
                         } else {
@@ -79,6 +87,7 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
                     }
 
                 binding.progress.isVisible = false
+                binding.status.isVisible = false
                 binding.summary.text = message
                 binding.summary.isVisible = true
                 if (orphans.isNotEmpty()) {
@@ -97,13 +106,17 @@ class OrphanedDownloadsDialog(bundle: Bundle? = null) : DialogController(bundle)
         super.onDestroyView(view)
     }
 
-    private suspend fun findOrphans(): List<OrphanedDownload> {
+    private suspend fun findOrphans(onProgress: (done: Int, total: Int) -> Unit): List<OrphanedDownload> {
         val mangaIds = args.getLongArray(MANGA_IDS_KEY)
         return if (mangaIds != null) {
-            downloadManager.findOrphanedDownloads(mangaIds.toList().mapNotNull { db.getManga(it) })
+            downloadManager.findOrphanedDownloads(
+                mangaIds.toList().mapNotNull { db.getManga(it) },
+                onProgress = onProgress
+            )
         } else {
             downloadManager.findOrphanedDownloads(
-                includeMissingSources = preferences.treatMissingSourcesAsOrphaned().get()
+                includeMissingSources = preferences.treatMissingSourcesAsOrphaned().get(),
+                onProgress = onProgress
             )
         }
     }
