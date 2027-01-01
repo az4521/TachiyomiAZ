@@ -46,6 +46,7 @@ class OrphanedDownloadManager(
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): List<OrphanedDownload> {
         val known = KnownDownloads()
+        val tmpSuffix = getTmpSuffix()
         val wantedMangaDirs = mangas?.let(::mangaDirNamesBySource)
 
         // Every folder to check by the name of its source's folder, listed first to know how many.
@@ -81,7 +82,7 @@ class OrphanedDownloadManager(
         return mangaDirs.flatMapIndexed { index, (sourceDirName, mangaDir) ->
             currentCoroutineContext().ensureActive()
             onProgress(alreadyDone + index, total)
-            findIn(mangaDir, sourceDirName, mangaDir.name!!, known)
+            findIn(mangaDir, sourceDirName, mangaDir.name!!, known, tmpSuffix)
         }
     }
 
@@ -89,13 +90,14 @@ class OrphanedDownloadManager(
         mangaDir: UniFile,
         sourceDirName: String,
         mangaDirName: String,
-        known: KnownDownloads
+        known: KnownDownloads,
+        tmpSuffix: String
     ): List<OrphanedDownload> {
         val dirsByName = mangaDir.listFiles().orEmpty().filter { it.name != null }.associateBy { it.name!! }
         if (dirsByName.isEmpty()) return emptyList()
         val knownNames = known.chapterDirNames(sourceDirName, mangaDirName)
 
-        return OrphanedDownloads.find(dirsByName.keys, knownNames, Downloader.TMP_DIR_SUFFIX)
+        return OrphanedDownloads.find(dirsByName.keys, knownNames, tmpSuffix)
             .map { dirsByName.getValue(it) }
             .filter { it.isDirectory }
             .map { dir ->
@@ -136,7 +138,7 @@ class OrphanedDownloadManager(
                     OrphanedDownloads.find(
                         mangaDownloads.map { it.chapterDirName },
                         knownNames,
-                        Downloader.TMP_DIR_SUFFIX
+                        getTmpSuffix()
                     ).toSet()
                 val deleted =
                     mangaDownloads.filter {
@@ -173,6 +175,12 @@ class OrphanedDownloadManager(
         }
         return names
     }
+
+    /**
+     * Returns the suffix of the unfinished downloads to keep if their chapter still exists. That is
+     * none of them when nothing is queued, since they are all leftovers then.
+     */
+    private fun getTmpSuffix(): String = if (queue.isEmpty()) "" else Downloader.TMP_DIR_SUFFIX
 
     /**
      * Returns the names of the queued chapters of the manga in [mangaDirName]. A queued chapter may
