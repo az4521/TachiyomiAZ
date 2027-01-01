@@ -236,7 +236,7 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
         private const val baseModifyListUrl = "$baseUrl/ownlist/manga"
         private const val PREFIX_MY = "my:"
         private const val TD = "td"
-        private const val MAX_QUERY_LENGTH = 100
+        private const val MAX_QUERY_LENGTH = 64
 
         fun loginUrl() =
             baseUrl.toUri().buildUpon()
@@ -259,7 +259,7 @@ class MyAnimeListApi(private val client: OkHttpClient, interceptor: MyAnimeListI
                 .toString()
         }
 
-        // MAL rejects searches over 100 characters, so cut long titles at the last whole word
+        // MAL stops doing fuzzy searches over MAX_QUERY_LENGTH characters, so cut long titles at the last whole word under it.
         private fun String.trimToQueryLimit() =
             if (length <= MAX_QUERY_LENGTH) this else take(MAX_QUERY_LENGTH).substringBeforeLast(' ')
 
