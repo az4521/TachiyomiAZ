@@ -93,7 +93,7 @@ class OrphanedDownloadManager(
     ): List<OrphanedDownload> {
         val dirsByName = mangaDir.listFiles().orEmpty().filter { it.name != null }.associateBy { it.name!! }
         if (dirsByName.isEmpty()) return emptyList()
-        val knownNames = known.chapterDirNames(sourceDirName, mangaDirName) ?: return emptyList()
+        val knownNames = known.chapterDirNames(sourceDirName, mangaDirName)
 
         return OrphanedDownloads.find(dirsByName.keys, knownNames, Downloader.TMP_DIR_SUFFIX)
             .map { dirsByName.getValue(it) }
@@ -131,7 +131,7 @@ class OrphanedDownloadManager(
             if (isCancelled()) return deletedCount
             val (sourceDirName, mangaDirName) = dirNames
             try {
-                val knownNames = known.chapterDirNames(sourceDirName, mangaDirName) ?: return@forEach
+                val knownNames = known.chapterDirNames(sourceDirName, mangaDirName)
                 val orphanedNames =
                     OrphanedDownloads.find(
                         mangaDownloads.map { it.chapterDirName },
@@ -226,7 +226,7 @@ class OrphanedDownloadManager(
         fun isInstalled(sourceDirName: String): Boolean = normalize(sourceDirName) in sourceIdsByDirName
 
         /**
-         * Returns the names of the folders that belong to a chapter, or null if that can't be told.
+         * Returns the names of the folders that belong to a chapter.
          *
          * Different manga can have the same title and so the same folder, which makes the chapters
          * of all of them known. That includes manga from missing sources, since a source can be
@@ -235,18 +235,15 @@ class OrphanedDownloadManager(
         fun chapterDirNames(
             sourceDirName: String,
             mangaDirName: String
-        ): Set<String>? {
+        ): Set<String> {
             val names = queuedChapterDirNames(mangaDirName).toHashSet()
             val sourceIds = sourceIdsByDirName[normalize(sourceDirName)] ?: return names
 
             // Null stands for the missing sources.
             (sourceIds + null).flatMap { mangaIds(it, mangaDirName) }
                 .mapNotNull { db.getManga(it) }
-                .forEach { manga ->
-                    // The chapters were never fetched, and may match once they are.
-                    val chapters = db.getChapters(manga).ifEmpty { return null }
-                    chapters.flatMapTo(names) { provider.getValidChapterDirNames(it).map(::normalize) }
-                }
+                .flatMap { db.getChapters(it) }
+                .flatMapTo(names) { provider.getValidChapterDirNames(it).map(::normalize) }
             return names
         }
     }
