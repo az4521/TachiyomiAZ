@@ -37,6 +37,11 @@ SELECT * FROM mangas WHERE favorite = 1 ORDER BY title;
 getMangas:
 SELECT * FROM mangas;
 
+-- Just enough to tell which download folders belong to which manga. This table also holds every
+-- title ever opened in the browser, so reading whole rows of it is slow.
+getMangaTitles:
+SELECT _id, source, title FROM mangas;
+
 getMangaById2:
 SELECT * FROM mangas WHERE _id = ?;
 
